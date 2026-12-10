@@ -19,7 +19,7 @@ source .venv/bin/activate         # Mac / Linux
 # 2. Install the packages (once)
 pip install -r requirements.txt
 
-# 3. Run the tests (should say "82 passed")
+# 3. Run the tests (should say "90 passed")
 pytest
 
 # 4. Start the app
@@ -127,6 +127,14 @@ Open **http://127.0.0.1:8000/api/docs** while the app is running to try these in
 | `UPS_MAX_RUNS` | 500 | Most runs kept in memory |
 | `UPS_RATE_LIMIT_PER_MINUTE` | 120 | Requests per client address; 0 turns it off |
 | `UPS_ACCESS_TOKEN` | not set | If set, requests need an `X-Access-Token` header |
+| `UPS_CORS_ORIGINS` | empty | Comma-separated browser origins allowed to call the API from another site (empty = same site only) |
+| `UPS_SCENARIOS_DIR` | `scenarios/` | Folder to load scenario files from |
+| `UPS_LOG_LEVEL` | INFO | Request and error log detail |
+| `UPS_HOST` / `UPS_PORT` | 127.0.0.1 / 8000 | Used by `python -m ups.api.main` |
+
+### Hosting
+
+Run one process only (runs live in its memory): `python -m ups.api.main`, or build the `Dockerfile`. Set `UPS_HOST=0.0.0.0` and `UPS_ACCESS_TOKEN` before exposing it. Requests are logged as method, path, status and time; tokens are never logged.
 
 ## Limits
 
@@ -145,6 +153,6 @@ Open **http://127.0.0.1:8000/api/docs** while the app is running to try these in
 
 ## Project status
 
-Built: simulation core, API, dashboard, decision prompts, run log, final summary, replay and reset, three scenarios, validation and security checks, and 82 automated tests.
+Built: simulation core, API, dashboard, decision prompts, run log, final summary, replay and reset, three scenarios, validation and security checks, and 90 automated tests.
 
 Still to do: rehearse the demo, test with outside users, choose where to host it, and decide whether access controls are needed.

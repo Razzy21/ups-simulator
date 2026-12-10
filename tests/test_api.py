@@ -188,3 +188,64 @@ def test_security_headers_and_client_served(client):
 def test_client_has_no_inline_script_or_style():
     html = open("client/index.html", encoding="utf-8").read()
     assert "<script>" not in html and "<style" not in html and ' style="' not in html
+
+
+# ----- end-to-end playthroughs, CORS, errors ---------------------------------
+@pytest.mark.parametrize("sid", ["website-redesign", "data-migration", "mobile-app-release"])
+def test_full_playthrough_summary_replay_reset(client, sid):
+    run = new_run(client, sid)
+    rid = run["runId"]
+    final = play_to_end(client, rid)
+    assert final["status"] == "complete"
+    summ = client.get(f"/api/runs/{rid}/summary").json()
+    assert summ["runId"] == rid
+    assert client.get(f"/api/runs/{rid}/history").json()["entries"]
+    frames = client.get(f"/api/runs/{rid}/replay").json()["frames"]
+    assert len(frames) > 1
+    # same choices again give the same result (deterministic)
+    rid2 = new_run(client, sid)["runId"]
+    play_to_end(client, rid2)
+    summ2 = client.get(f"/api/runs/{rid2}/summary").json()
+    assert {k: v for k, v in summ2.items() if k != "runId"} == {k: v for k, v in summ.items() if k != "runId"}
+    reset = client.post(f"/api/runs/{rid}/reset").json()
+    assert reset["status"] != "complete" and reset["day"] == 0
+
+
+def test_cors_headers_only_for_allowed_origins():
+    c = TestClient(create_app(Settings(rate_limit_per_minute=0, cors_origins=("https://demo.example",))))
+    ok = c.get("/api/scenarios", headers={"Origin": "https://demo.example"})
+    assert ok.headers.get("access-control-allow-origin") == "https://demo.example"
+    bad = c.get("/api/scenarios", headers={"Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in bad.headers
+
+
+def test_no_cors_headers_by_default(client):
+    r = client.get("/api/scenarios", headers={"Origin": "https://demo.example"})
+    assert "access-control-allow-origin" not in r.headers
+
+
+def test_out_of_order_actions_return_clean_errors(client):
+    rid = new_run(client)["runId"]
+    r = client.post(f"/api/runs/{rid}/decisions",
+                    json={"eventId": "x", "decisionId": "y", "optionId": "z"})
+    assert r.status_code in (400, 409) and r.json()["error"]["code"]
+    assert client.get("/api/runs/" + "0" * 32).status_code == 404
+    assert client.post("/api/runs", json={"scenarioId": "nope"}).status_code == 404
+
+
+def test_request_log_has_no_token(caplog):
+    import logging
+    c = TestClient(create_app(Settings(rate_limit_per_minute=0, access_token="s3cret-token")))
+    with caplog.at_level(logging.INFO, logger="ups.api"):
+        c.get("/api/scenarios", headers={"X-Access-Token": "s3cret-token"})
+    assert "GET /api/scenarios -> 200" in caplog.text
+    assert "s3cret-token" not in caplog.text
+
+
+def test_settings_from_env(monkeypatch):
+    monkeypatch.setenv("UPS_CORS_ORIGINS", "https://a.example, https://b.example")
+    monkeypatch.setenv("UPS_PORT", "9001")
+    monkeypatch.setenv("UPS_LOG_LEVEL", "debug")
+    s = Settings.from_env()
+    assert s.cors_origins == ("https://a.example", "https://b.example")
+    assert s.port == 9001 and s.log_level == "DEBUG"
