@@ -28,3 +28,8 @@ Review of the implemented code against the charter's exclusion of executable sce
 - Run state lives in one process's memory, so multiple server workers would each have their own runs. Run a single worker or add shared storage.
 - No HTTPS in the app itself; terminate TLS at the host or proxy.
 - Run ids act as secrets: anyone who has one can read or change that run.
+
+## Cross-origin (CORS) and logging
+
+- CORS is off by default (same-site only). To allow another site, set `UPS_CORS_ORIGINS` to a comma-separated list of exact origins; only GET, POST and DELETE with `Content-Type` and `X-Access-Token` headers are allowed.
+- Each API request is logged as method, path, status and time. Request bodies, headers and tokens are never logged. Unexpected errors are logged with a stack trace on the server and return a generic 500 message to the client.

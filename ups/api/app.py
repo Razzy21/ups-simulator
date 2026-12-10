@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import hmac
+import logging
 import threading
 import time
 from collections import defaultdict, deque
 from typing import Optional
 
 from fastapi import FastAPI, Path, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -18,6 +20,8 @@ from ups.core import Simulation, UPSError, load_scenarios_dir
 
 from .settings import Settings
 from .store import RunNotFoundError, RunStore
+
+log = logging.getLogger("ups.api")
 
 SLUG = r"^[a-z][a-z0-9-]{0,47}$"
 RUN_ID = r"^[0-9a-f]{32}$"
@@ -95,11 +99,19 @@ def create_app(settings: Optional[Settings] = None, clock=time.monotonic) -> Fas
 
     app = FastAPI(title="Universal Project Simulator", docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
     app.state.store = store
+    logging.basicConfig(level=getattr(logging, settings.log_level, logging.INFO),
+                        format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+    if settings.cors_origins:
+        app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
+                           allow_methods=["GET", "POST", "DELETE"],
+                           allow_headers=["Content-Type", "X-Access-Token"], max_age=600)
 
     # ----- guards ----------------------------------------------------------
     @app.middleware("http")
     async def guard(request: Request, call_next):
         path = request.url.path
+        started = time.perf_counter()
         response: Optional[Response] = None
         if path.startswith("/api/") and path != "/api/health":
             length = request.headers.get("content-length", "")
@@ -116,6 +128,9 @@ def create_app(settings: Optional[Settings] = None, clock=time.monotonic) -> Fas
             response.headers.setdefault(k, v)
         if path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
+            # Method, path, status and time only. Never tokens, headers or bodies.
+            log.info("%s %s -> %s (%.0f ms)", request.method, path, response.status_code,
+                     (time.perf_counter() - started) * 1000)
         return response
 
     # ----- errors ----------------------------------------------------------
@@ -134,7 +149,8 @@ def create_app(settings: Optional[Settings] = None, clock=time.monotonic) -> Fas
         return _error(exc.status_code, code, str(exc.detail))
 
     @app.exception_handler(Exception)
-    async def unexpected(_: Request, exc: Exception):
+    async def unexpected(request: Request, exc: Exception):
+        log.exception("Unhandled error on %s %s", request.method, request.url.path)
         return _error(500, "internal_error", "Something went wrong on the server.")
 
     # ----- helpers ---------------------------------------------------------
