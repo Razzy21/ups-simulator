@@ -1,0 +1,1044 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "wearable-heart-monitor",
+  "title": "Wearable heart monitor for a clinical trial",
+  "description": "Your team must build 200 wearable heart monitors for a hospital's clinical trial. The devices need medical-grade accuracy, a safety approval and delivery before the trial starts.",
+  "durationDays": 32,
+  "assumptions": [
+    "Team of seven: project manager, electronics engineer, firmware engineer, mechanical designer, regulatory specialist, production technician and test engineer.",
+    "The clinical trial start date is fixed by the hospital's ethics approval.",
+    "Sensors and batteries are bought in; the clean-room bench and test rigs are shared.",
+    "Measures are health scores from 0 (critical) to 100 (excellent), not literal percentages.",
+    "Effects of decisions are simplified training models, not statistical forecasts.",
+    "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
+    "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
+    "Low morale slows the team down: productivity falls as the morale measure drops.",
+    "Budget EUR 102,000 for a team of 7. Quality target 72."
+  ],
+  "project": {
+    "type": "hardware",
+    "currency": "EUR",
+    "budget": 102000,
+    "qualityTarget": 72,
+    "team": [
+      {
+        "id": "pm",
+        "name": "Grace (project manager)",
+        "role": "Management",
+        "dailyCost": 520
+      },
+      {
+        "id": "elec",
+        "name": "Ahmed (electronics engineer)",
+        "role": "Electronics",
+        "dailyCost": 500
+      },
+      {
+        "id": "fw",
+        "name": "Yuki (firmware engineer)",
+        "role": "Firmware",
+        "dailyCost": 490
+      },
+      {
+        "id": "mech",
+        "name": "Pablo (mechanical designer)",
+        "role": "Mechanical",
+        "dailyCost": 450
+      },
+      {
+        "id": "reg",
+        "name": "Helen (regulatory specialist)",
+        "role": "Regulatory",
+        "dailyCost": 560
+      },
+      {
+        "id": "prod",
+        "name": "Jonas (production technician)",
+        "role": "Production",
+        "dailyCost": 340
+      },
+      {
+        "id": "test",
+        "name": "Amara (test engineer)",
+        "role": "Testing",
+        "dailyCost": 420
+      }
+    ],
+    "resources": [
+      {
+        "id": "bench",
+        "label": "Clean-room bench",
+        "kind": "equipment",
+        "unit": "bench",
+        "quantity": 1
+      },
+      {
+        "id": "rigs",
+        "label": "Test rigs",
+        "kind": "equipment",
+        "unit": "rigs",
+        "quantity": 2
+      },
+      {
+        "id": "sensors",
+        "label": "ECG sensors",
+        "kind": "material",
+        "unit": "sensors",
+        "quantity": 230
+      },
+      {
+        "id": "batteries",
+        "label": "Batteries",
+        "kind": "material",
+        "unit": "batteries",
+        "quantity": 230
+      }
+    ],
+    "tasks": [
+      {
+        "id": "spec",
+        "title": "Clinical requirements",
+        "effortDays": 2,
+        "assignee": "pm"
+      },
+      {
+        "id": "circuit",
+        "title": "Sensor circuit design",
+        "effortDays": 6,
+        "assignee": "elec",
+        "dependsOn": [
+          "spec"
+        ]
+      },
+      {
+        "id": "casing",
+        "title": "Skin-safe casing design",
+        "effortDays": 5,
+        "assignee": "mech",
+        "dependsOn": [
+          "spec"
+        ]
+      },
+      {
+        "id": "firmware",
+        "title": "Signal-processing firmware",
+        "effortDays": 10,
+        "assignee": "fw",
+        "dependsOn": [
+          "spec"
+        ]
+      },
+      {
+        "id": "protos",
+        "title": "Build 10 prototypes",
+        "effortDays": 3,
+        "assignee": "prod",
+        "dependsOn": [
+          "circuit",
+          "casing"
+        ],
+        "needs": [
+          {
+            "resource": "bench",
+            "quantity": 1
+          },
+          {
+            "resource": "sensors",
+            "quantity": 10
+          },
+          {
+            "resource": "batteries",
+            "quantity": 10
+          }
+        ]
+      },
+      {
+        "id": "accuracy",
+        "title": "Accuracy testing",
+        "effortDays": 4,
+        "assignee": "test",
+        "dependsOn": [
+          "protos",
+          "firmware"
+        ],
+        "needs": [
+          {
+            "resource": "rigs",
+            "quantity": 2
+          }
+        ]
+      },
+      {
+        "id": "dossier",
+        "title": "Safety approval dossier",
+        "effortDays": 6,
+        "assignee": "reg",
+        "dependsOn": [
+          "accuracy"
+        ]
+      },
+      {
+        "id": "batch",
+        "title": "Build 200 devices",
+        "effortDays": 6,
+        "assignee": "prod",
+        "dependsOn": [
+          "accuracy"
+        ],
+        "needs": [
+          {
+            "resource": "bench",
+            "quantity": 1
+          },
+          {
+            "resource": "sensors",
+            "quantity": 200
+          },
+          {
+            "resource": "batteries",
+            "quantity": 200
+          }
+        ]
+      },
+      {
+        "id": "final-test",
+        "title": "Final test of every device",
+        "effortDays": 3,
+        "assignee": "test",
+        "dependsOn": [
+          "batch"
+        ],
+        "needs": [
+          {
+            "resource": "rigs",
+            "quantity": 2
+          }
+        ]
+      },
+      {
+        "id": "deliver",
+        "title": "Deliver to the hospital",
+        "effortDays": 1,
+        "assignee": "pm",
+        "dependsOn": [
+          "final-test",
+          "dossier"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "id": "sensor-supply",
+        "title": "Sensor supplier shortage",
+        "category": "supplier",
+        "likelihood": 3,
+        "impact": 4,
+        "mitigation": "Order sensors early with 15% spare and keep a second supplier qualified."
+      },
+      {
+        "id": "accuracy",
+        "title": "Accuracy below medical standard",
+        "category": "quality",
+        "likelihood": 3,
+        "impact": 5,
+        "mitigation": "Validate the signal processing against reference recordings from week one."
+      },
+      {
+        "id": "approval",
+        "title": "Safety approval questions",
+        "category": "regulatory",
+        "likelihood": 3,
+        "impact": 4,
+        "mitigation": "Meet the notified body early and share the test plan before testing."
+      },
+      {
+        "id": "skin",
+        "title": "Skin irritation from the casing",
+        "category": "technical",
+        "likelihood": 2,
+        "impact": 3,
+        "mitigation": "Use certified skin-safe materials and run a patch test early."
+      },
+      {
+        "id": "rig-fault",
+        "title": "Test rig breaks down",
+        "category": "technical",
+        "likelihood": 2,
+        "impact": 3,
+        "mitigation": "Keep calibrated spare parts for the rigs."
+      },
+      {
+        "id": "key-engineer",
+        "title": "Firmware engineer unavailable",
+        "category": "staff",
+        "likelihood": 2,
+        "impact": 4,
+        "mitigation": "Document the firmware and pair a second engineer on it."
+      }
+    ]
+  },
+  "measures": [
+    {
+      "id": "schedule",
+      "label": "Schedule",
+      "unit": "pts",
+      "initial": 80,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.3
+    },
+    {
+      "id": "budget",
+      "label": "Budget",
+      "unit": "pts",
+      "initial": 80,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.2
+    },
+    {
+      "id": "quality",
+      "label": "Quality",
+      "unit": "pts",
+      "initial": 70,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": 0
+    },
+    {
+      "id": "morale",
+      "label": "Team morale",
+      "unit": "pts",
+      "initial": 75,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.15
+    }
+  ],
+  "milestones": [
+    {
+      "id": "design",
+      "label": "Design frozen",
+      "day": 9
+    },
+    {
+      "id": "prototypes",
+      "label": "Prototypes tested",
+      "day": 18
+    },
+    {
+      "id": "batch",
+      "label": "Batch built",
+      "day": 27
+    },
+    {
+      "id": "trial",
+      "label": "Trial starts",
+      "day": 32
+    }
+  ],
+  "events": [
+    {
+      "id": "sensor-shortage",
+      "day": 6,
+      "title": "Sensor supplier cannot deliver in full",
+      "description": "The sensor supplier can only send 150 of the 230 sensors you ordered.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -3
+        },
+        {
+          "measure": "budget",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Sensor shortage",
+      "decisionId": "sensor-decision",
+      "risk": "sensor-supply",
+      "impacts": {
+        "resources": [
+          {
+            "resource": "sensors",
+            "delta": -80
+          }
+        ]
+      }
+    },
+    {
+      "id": "skin-test",
+      "day": 11,
+      "title": "Casing irritates skin in patch test",
+      "description": "Two volunteers get a rash from the casing material during the patch test.",
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -5
+        },
+        {
+          "measure": "morale",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Casing material",
+      "decisionId": "skin-decision",
+      "risk": "skin",
+      "impacts": {
+        "delays": [
+          {
+            "task": "casing",
+            "days": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "fw-sick",
+      "day": 14,
+      "title": "Firmware engineer off sick",
+      "description": "Yuki is ill and will be away for several days in the middle of the firmware work.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -3
+        },
+        {
+          "measure": "morale",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Firmware capacity",
+      "decisionId": "fw-decision",
+      "risk": "key-engineer",
+      "impacts": {
+        "absences": [
+          {
+            "member": "fw",
+            "days": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "accuracy-low",
+      "day": 18,
+      "title": "Heart-rate accuracy too low",
+      "description": "During exercise the readings drift by up to 9%. The medical standard allows 5%.",
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -7
+        },
+        {
+          "measure": "schedule",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Accuracy problem",
+      "decisionId": "accuracy-decision",
+      "risk": "accuracy",
+      "impacts": {
+        "delays": [
+          {
+            "task": "accuracy",
+            "days": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "good-trial-feedback",
+      "day": 21,
+      "title": "Nurses like the comfort",
+      "description": "Hospital nurses trying the prototypes say they are the most comfortable monitors they have used.",
+      "effects": [
+        {
+          "measure": "morale",
+          "delta": 4
+        },
+        {
+          "measure": "quality",
+          "delta": 2
+        }
+      ]
+    },
+    {
+      "id": "approval-questions",
+      "day": 24,
+      "title": "Approval body asks questions",
+      "description": "The notified body asks for extra evidence on electrical safety before approving.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -3
+        }
+      ],
+      "bottleneck": "Approval pending",
+      "decisionId": "approval-decision",
+      "risk": "approval",
+      "impacts": {
+        "delays": [
+          {
+            "task": "dossier",
+            "days": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "rig-breaks",
+      "day": 28,
+      "title": "A test rig breaks down",
+      "description": "One of the two test rigs fails its calibration check during final testing.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -2
+        },
+        {
+          "measure": "morale",
+          "delta": -1
+        }
+      ],
+      "bottleneck": "Test rig down",
+      "decisionId": "rig-decision",
+      "risk": "rig-fault",
+      "impacts": {
+        "resources": [
+          {
+            "resource": "rigs",
+            "delta": -1
+          }
+        ]
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "id": "sensor-decision",
+      "prompt": "You are 80 sensors short. What do you do?",
+      "options": [
+        {
+          "id": "second-source",
+          "label": "Buy from a second supplier",
+          "tradeoff": "Gets you the sensors, but they cost more and need checking.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -5
+            },
+            {
+              "measure": "quality",
+              "delta": -1
+            }
+          ],
+          "resolves": [
+            "sensor-shortage"
+          ],
+          "impacts": {
+            "cost": 3200,
+            "resources": [
+              {
+                "resource": "sensors",
+                "delta": 90
+              }
+            ]
+          }
+        },
+        {
+          "id": "broker",
+          "label": "Buy through an electronics broker",
+          "tradeoff": "Fast, but expensive and less traceable.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -8
+            },
+            {
+              "measure": "schedule",
+              "delta": 2
+            },
+            {
+              "measure": "quality",
+              "delta": -3
+            }
+          ],
+          "resolves": [
+            "sensor-shortage"
+          ],
+          "impacts": {
+            "cost": 5000,
+            "resources": [
+              {
+                "resource": "sensors",
+                "delta": 100
+              }
+            ]
+          }
+        },
+        {
+          "id": "wait-sensors",
+          "label": "Wait for the supplier's next batch",
+          "tradeoff": "No extra cost, but the build starts late.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -6
+            },
+            {
+              "measure": "morale",
+              "delta": -1
+            }
+          ],
+          "resolves": [
+            "sensor-shortage"
+          ],
+          "impacts": {
+            "resources": [
+              {
+                "resource": "sensors",
+                "delta": 80
+              }
+            ],
+            "delays": [
+              {
+                "task": "batch",
+                "days": 3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "skin-decision",
+      "prompt": "The casing irritates skin. How do you respond?",
+      "options": [
+        {
+          "id": "medical-silicone",
+          "label": "Switch to medical-grade silicone",
+          "tradeoff": "Safe and proven, but costs more and needs a redesign.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": 7
+            },
+            {
+              "measure": "budget",
+              "delta": -4
+            },
+            {
+              "measure": "schedule",
+              "delta": -2
+            }
+          ],
+          "resolves": [
+            "skin-test"
+          ],
+          "impacts": {
+            "cost": 2500,
+            "delays": [
+              {
+                "task": "casing",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "coating",
+          "label": "Add a skin-safe coating",
+          "tradeoff": "Quicker, but may wear off.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": 2
+            },
+            {
+              "measure": "schedule",
+              "delta": 1
+            }
+          ],
+          "resolves": [
+            "skin-test"
+          ],
+          "impacts": {
+            "cost": 900,
+            "delays": [
+              {
+                "task": "casing",
+                "days": -1
+              }
+            ]
+          }
+        },
+        {
+          "id": "retest",
+          "label": "Retest with more volunteers first",
+          "tradeoff": "Might be a false alarm, but takes time.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -4
+            },
+            {
+              "measure": "morale",
+              "delta": -1
+            }
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "casing",
+                "days": 2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fw-decision",
+      "prompt": "Your firmware engineer is away. What do you do?",
+      "options": [
+        {
+          "id": "fw-contractor",
+          "label": "Hire a firmware contractor",
+          "tradeoff": "Keeps the work moving, at a day rate.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -5
+            },
+            {
+              "measure": "schedule",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "fw-sick"
+          ],
+          "impacts": {
+            "addStaff": [
+              {
+                "name": "Contract firmware engineer",
+                "role": "Firmware",
+                "dailyCost": 650,
+                "days": 5
+              }
+            ]
+          }
+        },
+        {
+          "id": "elec-helps",
+          "label": "Let the electronics engineer help",
+          "tradeoff": "Cheap, but his own work slows down.",
+          "effects": [
+            {
+              "measure": "morale",
+              "delta": -2
+            },
+            {
+              "measure": "schedule",
+              "delta": 1
+            },
+            {
+              "measure": "quality",
+              "delta": -1
+            }
+          ],
+          "resolves": [
+            "fw-sick"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "firmware",
+                "days": -1
+              },
+              {
+                "task": "circuit",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "wait-fw",
+          "label": "Wait for Yuki to return",
+          "tradeoff": "No cost, but the firmware slips.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -4
+            },
+            {
+              "measure": "morale",
+              "delta": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "accuracy-decision",
+      "prompt": "The readings drift too much during exercise. What now?",
+      "options": [
+        {
+          "id": "better-algorithm",
+          "label": "Develop a better motion filter",
+          "tradeoff": "Fixes the root cause, but takes time.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": 10
+            },
+            {
+              "measure": "schedule",
+              "delta": -3
+            }
+          ],
+          "resolves": [
+            "accuracy-low"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "accuracy",
+                "days": 1
+              },
+              {
+                "task": "firmware",
+                "days": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "licence-algorithm",
+          "label": "Licence a proven algorithm",
+          "tradeoff": "Fast and reliable, but expensive.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -7
+            },
+            {
+              "measure": "quality",
+              "delta": 7
+            },
+            {
+              "measure": "schedule",
+              "delta": 1
+            }
+          ],
+          "resolves": [
+            "accuracy-low"
+          ],
+          "impacts": {
+            "cost": 5500,
+            "delays": [
+              {
+                "task": "accuracy",
+                "days": -1
+              }
+            ]
+          }
+        },
+        {
+          "id": "limit-use",
+          "label": "Restrict the trial to resting patients",
+          "tradeoff": "Keeps the date, but the hospital gets less from the trial.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -6
+            },
+            {
+              "measure": "schedule",
+              "delta": 3
+            },
+            {
+              "measure": "morale",
+              "delta": -2
+            }
+          ],
+          "resolves": [
+            "accuracy-low"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "accuracy",
+                "days": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "approval-decision",
+      "prompt": "The approval body wants more evidence. How do you respond?",
+      "options": [
+        {
+          "id": "test-lab",
+          "label": "Pay an accredited test lab",
+          "tradeoff": "Quick, trusted evidence, but costly.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -6
+            },
+            {
+              "measure": "schedule",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "approval-questions"
+          ],
+          "impacts": {
+            "cost": 4000,
+            "delays": [
+              {
+                "task": "dossier",
+                "days": -2
+              }
+            ]
+          }
+        },
+        {
+          "id": "own-tests",
+          "label": "Run the extra tests yourselves",
+          "tradeoff": "Cheaper and you learn more, but slower.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -3
+            },
+            {
+              "measure": "quality",
+              "delta": 3
+            }
+          ],
+          "resolves": [
+            "approval-questions"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "dossier",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "argue",
+          "label": "Argue that existing evidence is enough",
+          "tradeoff": "Might save time, or might backfire.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -1
+            },
+            {
+              "measure": "quality",
+              "delta": -2
+            },
+            {
+              "measure": "morale",
+              "delta": -1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rig-decision",
+      "prompt": "One test rig is down during final testing. What do you do?",
+      "options": [
+        {
+          "id": "rent-rig",
+          "label": "Rent a replacement rig",
+          "tradeoff": "Back to full speed, at a price.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -4
+            },
+            {
+              "measure": "schedule",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "rig-breaks"
+          ],
+          "impacts": {
+            "cost": 2200,
+            "resources": [
+              {
+                "resource": "rigs",
+                "delta": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "repair-rig",
+          "label": "Repair and recalibrate it",
+          "tradeoff": "Cheaper, but takes a couple of days.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -2
+            },
+            {
+              "measure": "budget",
+              "delta": -1
+            }
+          ],
+          "resolves": [
+            "rig-breaks"
+          ],
+          "impacts": {
+            "cost": 600,
+            "resources": [
+              {
+                "resource": "rigs",
+                "delta": 1
+              }
+            ],
+            "delays": [
+              {
+                "task": "final-test",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "one-rig",
+          "label": "Continue on one rig",
+          "tradeoff": "No cost, but testing takes twice as long.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -4
+            },
+            {
+              "measure": "morale",
+              "delta": -2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

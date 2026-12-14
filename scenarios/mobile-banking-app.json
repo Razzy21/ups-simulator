@@ -1,0 +1,1000 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "mobile-banking-app",
+  "title": "Mobile banking app for a regional bank",
+  "description": "Your team is building a new mobile banking app for a regional bank. It must pass a security audit and launch in six weeks, while the client keeps changing its mind.",
+  "durationDays": 30,
+  "assumptions": [
+    "Team of eight: project manager, UX designer, two mobile developers, backend developer, security engineer, tester and business analyst.",
+    "The launch date is tied to the bank's marketing campaign.",
+    "The app cannot launch without passing an external security audit.",
+    "Measures are health scores from 0 (critical) to 100 (excellent), not literal percentages.",
+    "Effects of decisions are simplified training models, not statistical forecasts.",
+    "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
+    "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
+    "Low morale slows the team down: productivity falls as the morale measure drops.",
+    "Budget EUR 127,000 for a team of 8. Quality target 68."
+  ],
+  "project": {
+    "type": "software",
+    "currency": "EUR",
+    "budget": 127000,
+    "qualityTarget": 68,
+    "team": [
+      {
+        "id": "pm",
+        "name": "Nadia (project manager)",
+        "role": "Management",
+        "dailyCost": 520
+      },
+      {
+        "id": "ux",
+        "name": "Oscar (UX designer)",
+        "role": "Design",
+        "dailyCost": 420
+      },
+      {
+        "id": "mob-1",
+        "name": "Wei (mobile developer)",
+        "role": "Mobile",
+        "dailyCost": 480
+      },
+      {
+        "id": "mob-2",
+        "name": "Lucia (mobile developer)",
+        "role": "Mobile",
+        "dailyCost": 460
+      },
+      {
+        "id": "backend",
+        "name": "Kofi (backend developer)",
+        "role": "Backend",
+        "dailyCost": 490
+      },
+      {
+        "id": "sec",
+        "name": "Irina (security engineer)",
+        "role": "Security",
+        "dailyCost": 560
+      },
+      {
+        "id": "qa",
+        "name": "Ben (tester)",
+        "role": "QA",
+        "dailyCost": 380
+      },
+      {
+        "id": "ba",
+        "name": "Sara (business analyst)",
+        "role": "Analysis",
+        "dailyCost": 430
+      }
+    ],
+    "resources": [
+      {
+        "id": "test-env",
+        "label": "Bank test environment",
+        "kind": "equipment",
+        "unit": "slots",
+        "quantity": 2
+      }
+    ],
+    "tasks": [
+      {
+        "id": "requirements",
+        "title": "Requirements with the bank",
+        "effortDays": 2,
+        "assignee": "ba"
+      },
+      {
+        "id": "ux-design",
+        "title": "UX and screen design",
+        "effortDays": 5,
+        "assignee": "ux",
+        "dependsOn": [
+          "requirements"
+        ]
+      },
+      {
+        "id": "api",
+        "title": "Banking API integration",
+        "effortDays": 6,
+        "assignee": "backend",
+        "dependsOn": [
+          "requirements"
+        ],
+        "needs": [
+          {
+            "resource": "test-env",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "auth",
+        "title": "Login and two-factor security",
+        "effortDays": 5,
+        "assignee": "sec",
+        "dependsOn": [
+          "requirements"
+        ]
+      },
+      {
+        "id": "accounts",
+        "title": "Accounts and transfers screens",
+        "effortDays": 6,
+        "assignee": "mob-1",
+        "dependsOn": [
+          "ux-design"
+        ]
+      },
+      {
+        "id": "payments",
+        "title": "Payments and cards screens",
+        "effortDays": 5,
+        "assignee": "mob-2",
+        "dependsOn": [
+          "ux-design"
+        ]
+      },
+      {
+        "id": "integration",
+        "title": "Connect app to the API",
+        "effortDays": 3,
+        "assignee": "backend",
+        "dependsOn": [
+          "api",
+          "accounts",
+          "payments",
+          "auth"
+        ],
+        "needs": [
+          {
+            "resource": "test-env",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "testing",
+        "title": "Functional testing",
+        "effortDays": 3,
+        "assignee": "qa",
+        "dependsOn": [
+          "integration"
+        ],
+        "needs": [
+          {
+            "resource": "test-env",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "audit",
+        "title": "External security audit",
+        "effortDays": 3,
+        "assignee": "sec",
+        "dependsOn": [
+          "testing"
+        ],
+        "needs": [
+          {
+            "resource": "test-env",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "launch",
+        "title": "Store release and launch",
+        "effortDays": 1,
+        "assignee": "pm",
+        "dependsOn": [
+          "audit"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "id": "changes",
+        "title": "Client keeps changing requirements",
+        "category": "scope",
+        "likelihood": 4,
+        "impact": 3,
+        "mitigation": "Agree a change process with the bank: every change gets a cost and a date before it is accepted."
+      },
+      {
+        "id": "vulnerability",
+        "title": "Security vulnerability found",
+        "category": "technical",
+        "likelihood": 3,
+        "impact": 5,
+        "mitigation": "Run automated security scans every week and involve the security engineer from day one."
+      },
+      {
+        "id": "bugs",
+        "title": "Many bugs found in testing",
+        "category": "quality",
+        "likelihood": 4,
+        "impact": 3,
+        "mitigation": "Test each feature as it is built instead of only at the end."
+      },
+      {
+        "id": "deadline-miss",
+        "title": "Developers miss their deadlines",
+        "category": "staff",
+        "likelihood": 3,
+        "impact": 3,
+        "mitigation": "Track progress daily and spot slipping tasks early."
+      },
+      {
+        "id": "api-down",
+        "title": "Bank's API test environment unavailable",
+        "category": "supplier",
+        "likelihood": 3,
+        "impact": 3,
+        "mitigation": "Book test environment slots in advance and build against a mock API."
+      },
+      {
+        "id": "regulation",
+        "title": "New payment regulation",
+        "category": "regulatory",
+        "likelihood": 2,
+        "impact": 4,
+        "mitigation": "Check upcoming payment rules with the bank's compliance team."
+      }
+    ]
+  },
+  "measures": [
+    {
+      "id": "schedule",
+      "label": "Schedule",
+      "unit": "pts",
+      "initial": 80,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.3
+    },
+    {
+      "id": "budget",
+      "label": "Budget",
+      "unit": "pts",
+      "initial": 80,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.2
+    },
+    {
+      "id": "quality",
+      "label": "Quality",
+      "unit": "pts",
+      "initial": 70,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": 0
+    },
+    {
+      "id": "morale",
+      "label": "Team morale",
+      "unit": "pts",
+      "initial": 75,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.15
+    }
+  ],
+  "milestones": [
+    {
+      "id": "design-approved",
+      "label": "Design approved",
+      "day": 8
+    },
+    {
+      "id": "feature-complete",
+      "label": "Feature complete",
+      "day": 18
+    },
+    {
+      "id": "audit",
+      "label": "Security audit",
+      "day": 26
+    },
+    {
+      "id": "launch",
+      "label": "Launch",
+      "day": 30
+    }
+  ],
+  "events": [
+    {
+      "id": "client-change",
+      "day": 5,
+      "title": "The bank changes the transfer flow",
+      "description": "The bank's product owner wants a completely different money-transfer flow after seeing the designs.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -3
+        },
+        {
+          "measure": "morale",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Requirement change",
+      "decisionId": "change-decision",
+      "risk": "changes",
+      "impacts": {
+        "delays": [
+          {
+            "task": "ux-design",
+            "days": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "api-outage",
+      "day": 9,
+      "title": "Bank test environment goes down",
+      "description": "The bank's test environment is down for maintenance. Only one slot is left for your team.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -3
+        }
+      ],
+      "bottleneck": "Test environment outage",
+      "decisionId": "api-decision",
+      "risk": "api-down",
+      "impacts": {
+        "resources": [
+          {
+            "resource": "test-env",
+            "delta": -1
+          }
+        ]
+      }
+    },
+    {
+      "id": "dev-slipping",
+      "day": 13,
+      "title": "Payments screens are slipping",
+      "description": "Lucia's payments screens are taking much longer than planned because of card-scheme rules.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -3
+        },
+        {
+          "measure": "morale",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Slipping task",
+      "decisionId": "slip-decision",
+      "risk": "deadline-miss",
+      "impacts": {
+        "delays": [
+          {
+            "task": "payments",
+            "days": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "good-demo",
+      "day": 16,
+      "title": "The bank loves the demo",
+      "description": "The bank's director tries the app and is impressed. The team gets a real boost.",
+      "effects": [
+        {
+          "measure": "morale",
+          "delta": 4
+        },
+        {
+          "measure": "quality",
+          "delta": 2
+        }
+      ]
+    },
+    {
+      "id": "vuln-found",
+      "day": 19,
+      "title": "Security vulnerability found",
+      "description": "A scan shows the login flow can be bypassed with a stolen session token.",
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -6
+        },
+        {
+          "measure": "schedule",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Security hole",
+      "decisionId": "vuln-decision",
+      "risk": "vulnerability",
+      "impacts": {
+        "delays": [
+          {
+            "task": "auth",
+            "days": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "bug-wave",
+      "day": 23,
+      "title": "Wave of bugs in testing",
+      "description": "Testing finds over forty bugs, five of them serious.",
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -5
+        },
+        {
+          "measure": "morale",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Bug backlog",
+      "decisionId": "bug-decision",
+      "risk": "bugs",
+      "impacts": {
+        "delays": [
+          {
+            "task": "testing",
+            "days": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "psd-rule",
+      "day": 26,
+      "title": "New payment authentication rule",
+      "description": "A new rule requires stronger customer authentication for payments over EUR 30.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -3
+        }
+      ],
+      "bottleneck": "Regulatory change",
+      "decisionId": "rule-decision",
+      "risk": "regulation",
+      "impacts": {
+        "cost": 1000,
+        "delays": [
+          {
+            "task": "audit",
+            "days": 2
+          }
+        ]
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "id": "change-decision",
+      "prompt": "The bank wants a new transfer flow. How do you respond?",
+      "options": [
+        {
+          "id": "accept-change",
+          "label": "Accept the change",
+          "tradeoff": "Keeps the client happy, but adds work.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -6
+            },
+            {
+              "measure": "quality",
+              "delta": 2
+            },
+            {
+              "measure": "morale",
+              "delta": -2
+            }
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "accounts",
+                "days": 3
+              }
+            ]
+          }
+        },
+        {
+          "id": "change-request",
+          "label": "Accept it as a paid change request",
+          "tradeoff": "Fair and clear, but needs a negotiation.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -2
+            },
+            {
+              "measure": "budget",
+              "delta": 3
+            }
+          ],
+          "resolves": [
+            "client-change"
+          ],
+          "impacts": {
+            "budgetChange": 5000,
+            "delays": [
+              {
+                "task": "accounts",
+                "days": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "phase-two",
+          "label": "Move it to version two",
+          "tradeoff": "Protects the launch, but the client is disappointed.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": 2
+            },
+            {
+              "measure": "morale",
+              "delta": -1
+            },
+            {
+              "measure": "quality",
+              "delta": -1
+            }
+          ],
+          "resolves": [
+            "client-change"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "api-decision",
+      "prompt": "Only one test slot is left. What do you do?",
+      "options": [
+        {
+          "id": "mock-api",
+          "label": "Build against a mock API",
+          "tradeoff": "Work continues, but some problems will show up later.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": 2
+            },
+            {
+              "measure": "quality",
+              "delta": -3
+            }
+          ],
+          "resolves": [
+            "api-outage"
+          ],
+          "impacts": {
+            "resources": [
+              {
+                "resource": "test-env",
+                "delta": 1
+              }
+            ],
+            "delays": [
+              {
+                "task": "integration",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "rent-env",
+          "label": "Rent a cloud test environment",
+          "tradeoff": "Fast and realistic, but costs money.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -5
+            },
+            {
+              "measure": "schedule",
+              "delta": 3
+            }
+          ],
+          "resolves": [
+            "api-outage"
+          ],
+          "impacts": {
+            "cost": 3500,
+            "resources": [
+              {
+                "resource": "test-env",
+                "delta": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "share-slot",
+          "label": "Share the one slot",
+          "tradeoff": "No cost, but everyone waits for each other.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -4
+            },
+            {
+              "measure": "morale",
+              "delta": -2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slip-decision",
+      "prompt": "The payments screens are slipping. What do you do?",
+      "options": [
+        {
+          "id": "pair-up",
+          "label": "Pair Wei with Lucia",
+          "tradeoff": "Faster, but Wei's own work waits.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": 2
+            },
+            {
+              "measure": "morale",
+              "delta": 1
+            }
+          ],
+          "resolves": [
+            "dev-slipping"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "payments",
+                "days": -2
+              },
+              {
+                "task": "accounts",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "contractor-dev",
+          "label": "Hire a contract mobile developer",
+          "tradeoff": "Adds capacity quickly, at a day rate.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -5
+            },
+            {
+              "measure": "schedule",
+              "delta": 3
+            }
+          ],
+          "resolves": [
+            "dev-slipping"
+          ],
+          "impacts": {
+            "addStaff": [
+              {
+                "name": "Contract mobile developer",
+                "role": "Mobile",
+                "dailyCost": 600,
+                "days": 6
+              }
+            ]
+          }
+        },
+        {
+          "id": "cut-cards",
+          "label": "Launch without card management",
+          "tradeoff": "Saves time, but the app does less.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -4
+            },
+            {
+              "measure": "schedule",
+              "delta": 3
+            }
+          ],
+          "resolves": [
+            "dev-slipping"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "payments",
+                "days": -3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "vuln-decision",
+      "prompt": "The login can be bypassed. How do you fix it?",
+      "options": [
+        {
+          "id": "redesign-auth",
+          "label": "Redesign the session handling",
+          "tradeoff": "The right fix, but it takes time.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": 9
+            },
+            {
+              "measure": "schedule",
+              "delta": -3
+            }
+          ],
+          "resolves": [
+            "vuln-found"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "auth",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "pen-tester",
+          "label": "Hire a penetration tester to help",
+          "tradeoff": "Fast and thorough, but expensive.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -6
+            },
+            {
+              "measure": "quality",
+              "delta": 6
+            },
+            {
+              "measure": "schedule",
+              "delta": 1
+            }
+          ],
+          "resolves": [
+            "vuln-found"
+          ],
+          "impacts": {
+            "cost": 4500,
+            "delays": [
+              {
+                "task": "auth",
+                "days": -2
+              }
+            ]
+          }
+        },
+        {
+          "id": "quick-patch",
+          "label": "Patch it quickly",
+          "tradeoff": "Saves time, but the audit may find more.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -5
+            },
+            {
+              "measure": "schedule",
+              "delta": 2
+            }
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "auth",
+                "days": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-decision",
+      "prompt": "Testing found forty bugs. What now?",
+      "options": [
+        {
+          "id": "fix-all",
+          "label": "Fix every bug before launch",
+          "tradeoff": "Best quality, but the launch is at risk.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": 8
+            },
+            {
+              "measure": "schedule",
+              "delta": -4
+            },
+            {
+              "measure": "morale",
+              "delta": -1
+            }
+          ],
+          "resolves": [
+            "bug-wave"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "testing",
+                "days": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "fix-serious",
+          "label": "Fix the serious ones, log the rest",
+          "tradeoff": "A sensible balance.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": 3
+            },
+            {
+              "measure": "schedule",
+              "delta": -1
+            }
+          ],
+          "resolves": [
+            "bug-wave"
+          ]
+        },
+        {
+          "id": "extra-testers",
+          "label": "Bring in two extra testers",
+          "tradeoff": "Speeds up testing, at a day rate.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -5
+            },
+            {
+              "measure": "schedule",
+              "delta": 2
+            },
+            {
+              "measure": "quality",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "bug-wave"
+          ],
+          "impacts": {
+            "addStaff": [
+              {
+                "name": "Extra tester",
+                "role": "QA",
+                "dailyCost": 400,
+                "days": 5
+              },
+              {
+                "name": "Extra tester",
+                "role": "QA",
+                "dailyCost": 400,
+                "days": 5
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "rule-decision",
+      "prompt": "A new authentication rule applies to payments. What do you do?",
+      "options": [
+        {
+          "id": "build-now",
+          "label": "Build it before launch",
+          "tradeoff": "Compliant from day one, but adds work at the end.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -3
+            },
+            {
+              "measure": "quality",
+              "delta": 3
+            }
+          ],
+          "resolves": [
+            "psd-rule"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "audit",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "compliance-firm",
+          "label": "Use a compliance firm's ready-made module",
+          "tradeoff": "Fast, but costs money.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -6
+            },
+            {
+              "measure": "schedule",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "psd-rule"
+          ],
+          "impacts": {
+            "cost": 3000,
+            "delays": [
+              {
+                "task": "audit",
+                "days": -1
+              }
+            ]
+          }
+        },
+        {
+          "id": "disable-large",
+          "label": "Block payments over EUR 30 at launch",
+          "tradeoff": "Quick, but customers will notice.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -4
+            },
+            {
+              "measure": "morale",
+              "delta": -1
+            }
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "audit",
+                "days": -1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

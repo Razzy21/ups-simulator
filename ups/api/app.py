@@ -2,10 +2,14 @@
 from __future__ import annotations
 
 import hmac
+import json
 import logging
+import re
+import secrets
 import threading
 import time
 from collections import defaultdict, deque
+from pathlib import Path as FilePath
 from typing import Literal, Optional
 
 from fastapi import FastAPI, Path, Query, Request
@@ -16,7 +20,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from ups.core import ProjectSettings, Simulation, UPSError, advise, load_scenarios_dir
+from ups.core import ProjectSettings, Simulation, UPSError, advise, load_scenarios_dir, validate_scenario_data
+from ups.core.builder import check_draft, generate_events, new_draft, plan_preview
+from ups.core.scenario import Scenario
 
 from .settings import Settings
 from .store import RunStore
@@ -26,13 +32,15 @@ log = logging.getLogger("ups.api")
 SLUG = r"^[a-z][a-z0-9-]{0,47}$"
 RUN_ID = r"^[0-9a-f]{32}$"
 MAX_BODY_BYTES = 10_000
+MAX_SCENARIO_BODY_BYTES = 400_000   # whole scenarios are sent to the builder endpoints
+SCENARIO_PATHS = ("/api/custom-scenarios", "/api/scenario-tools")
 DISCLAIMER = ("Training simulator, not a forecast. Outcomes illustrate trade-offs under each "
               "scenario's stated assumptions; they do not predict real projects.")
 
 STATUS_FOR_CODE = {
     "run_not_found": 404, "scenario_not_found": 404, "project_not_found": 404,
     "decision_pending": 409, "no_decision_pending": 409, "decision_mismatch": 409, "run_complete": 409,
-    "too_many_projects": 409,
+    "too_many_projects": 409, "too_many_scenarios": 409, "invalid_scenario": 400, "read_only_scenario": 403,
     "invalid_option": 400, "invalid_advance": 400, "invalid_settings": 400, "invalid_request": 400,
 }
 
@@ -64,6 +72,18 @@ class CreateRunIn(BaseModel):
     scenarioId: Optional[str] = Field(default=None, pattern=SLUG)
     projectId: Optional[str] = Field(default=None, pattern=r"^[0-9a-f]{32}$")
     settings: Optional[SettingsIn] = None
+
+
+class ScenarioIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    scenario: dict
+
+
+class GenerateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    scenario: dict
+    count: int = Field(default=5, ge=1, le=12)
+    seed: int = Field(default=1, ge=0, le=1_000_000)
 
 
 class CreateProjectIn(BaseModel):
@@ -118,7 +138,18 @@ def _error(status: int, code: str, message: str, details: Optional[dict] = None,
 def create_app(settings: Optional[Settings] = None, clock=None) -> FastAPI:
     settings = settings or Settings.from_env()
     scenarios = load_scenarios_dir(settings.scenarios_dir)  # fails fast with clear errors
+    builtin_ids = set(scenarios)
+    sources: dict[str, dict] = {}                           # raw JSON of every scenario, for templates and export
+    for f in sorted(FilePath(settings.scenarios_dir).glob("*.json")):
+        data = json.loads(f.read_text(encoding="utf-8"))
+        sources[data["id"]] = data
     store = RunStore(settings.db_path, settings.run_ttl_minutes * 60, settings.max_runs, scenarios, clock or time.time)
+    for sid, data in store.list_custom_scenarios():         # user-made scenarios saved in the database
+        if sid in scenarios or validate_scenario_data(data):
+            log.warning("Skipping stored custom scenario %s: invalid or clashing id", sid)
+            continue
+        scenarios[sid] = Scenario.from_dict(data)
+        sources[sid] = data
     limiter = (RateLimiter(settings.rate_limit_per_minute, clock or time.monotonic)
                if settings.rate_limit_per_minute > 0 else None)
 
@@ -129,7 +160,7 @@ def create_app(settings: Optional[Settings] = None, clock=None) -> FastAPI:
 
     if settings.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
-                           allow_methods=["GET", "POST", "DELETE"],
+                           allow_methods=["GET", "POST", "PUT", "DELETE"],
                            allow_headers=["Content-Type", "X-Access-Token"], max_age=600)
 
     # ----- guards ----------------------------------------------------------
@@ -142,7 +173,8 @@ def create_app(settings: Optional[Settings] = None, clock=None) -> FastAPI:
             length = request.headers.get("content-length", "")
             if limiter and not limiter.allow(request.client.host if request.client else "unknown"):
                 response = _error(429, "rate_limited", "Too many requests. Please slow down.", headers={"Retry-After": "60"})
-            elif length.isdigit() and int(length) > MAX_BODY_BYTES:
+            elif length.isdigit() and int(length) > (MAX_SCENARIO_BODY_BYTES if path.startswith(SCENARIO_PATHS)
+                                                     else MAX_BODY_BYTES):
                 response = _error(413, "payload_too_large", "Request body is too large.")
             elif settings.access_token and not hmac.compare_digest(
                     request.headers.get("x-access-token", "").encode(), settings.access_token.encode()):
@@ -194,6 +226,39 @@ def create_app(settings: Optional[Settings] = None, clock=None) -> FastAPI:
     class InvalidRequest(UPSError):
         code = "invalid_request"
 
+    class InvalidScenario(UPSError):
+        code = "invalid_scenario"
+
+    class ReadOnlyScenario(UPSError):
+        code = "read_only_scenario"
+
+    def custom_or_error(scenario_id: str) -> None:
+        if scenario_id in builtin_ids:
+            raise ReadOnlyScenario("Built-in scenarios cannot be changed. Use one as a template instead.")
+        scenario_or_404(scenario_id)
+
+    def checked(data: dict, scenario_id: str) -> dict:
+        data = {**data, "id": scenario_id}
+        issues = validate_scenario_data(data)
+        if issues:
+            raise InvalidScenario(f"The scenario has {len(issues)} problem(s). Fix them and try again.", {"issues": issues})
+        return data
+
+    def new_id(title: str) -> str:
+        slug = re.sub(r"[^a-z0-9]+", "-", str(title).lower()).strip("-")[:34] or "project"
+        if not slug[0].isalpha():
+            slug = "p-" + slug
+        while True:
+            sid = f"my-{slug}-{secrets.token_hex(2)}"
+            if sid not in scenarios:
+                return sid
+
+    def tool(fn, *args):
+        try:
+            return fn(*args)
+        except (KeyError, TypeError, ValueError, AttributeError, IndexError):
+            raise InvalidScenario("The scenario is not complete enough to do this yet. Check it for problems first.") from None
+
     # ----- routes ----------------------------------------------------------
     @app.get("/api/health")
     def health():
@@ -219,7 +284,7 @@ def create_app(settings: Optional[Settings] = None, clock=None) -> FastAPI:
     @app.get("/api/scenarios")
     def list_scenarios():
         return {"scenarios": [{"id": s.id, "title": s.title, "description": s.description,
-                               "durationDays": s.duration_days,
+                               "durationDays": s.duration_days, "custom": s.id not in builtin_ids,
                                "projectType": s.project.type if s.project else None,
                                "budget": s.project.budget if s.project else None,
                                "teamSize": len(s.project.team) if s.project else None}
@@ -228,6 +293,55 @@ def create_app(settings: Optional[Settings] = None, clock=None) -> FastAPI:
     @app.get("/api/scenarios/{scenario_id}")
     def get_scenario(scenario_id: str = Path(pattern=SLUG)):
         return scenario_or_404(scenario_id).public_info()
+
+    # ----- bring your own project: user-made scenarios -------------------------------
+    @app.get("/api/scenarios/{scenario_id}/source")
+    def scenario_source(scenario_id: str = Path(pattern=SLUG)):
+        """The full scenario JSON, including events: for export, editing or use as a template."""
+        scenario_or_404(scenario_id)
+        return {"scenarioId": scenario_id, "custom": scenario_id not in builtin_ids, "scenario": sources[scenario_id]}
+
+    @app.post("/api/custom-scenarios", status_code=201)
+    def create_custom_scenario(body: ScenarioIn):
+        sid = new_id(body.scenario.get("title", "project"))
+        data = checked(body.scenario, sid)
+        store.save_custom_scenario(sid, data, new=True)
+        scenarios[sid] = Scenario.from_dict(data)
+        sources[sid] = data
+        return {"scenarioId": sid, "title": data["title"]}
+
+    @app.put("/api/custom-scenarios/{scenario_id}")
+    def update_custom_scenario(body: ScenarioIn, scenario_id: str = Path(pattern=SLUG)):
+        custom_or_error(scenario_id)
+        data = checked(body.scenario, scenario_id)
+        store.save_custom_scenario(scenario_id, data, new=False)
+        scenarios[scenario_id] = Scenario.from_dict(data)
+        sources[scenario_id] = data
+        return {"scenarioId": scenario_id, "title": data["title"]}
+
+    @app.delete("/api/custom-scenarios/{scenario_id}", status_code=204)
+    def delete_custom_scenario(scenario_id: str = Path(pattern=SLUG)):
+        custom_or_error(scenario_id)
+        store.delete_custom_scenario(scenario_id)
+        scenarios.pop(scenario_id, None)
+        sources.pop(scenario_id, None)
+        return Response(status_code=204)
+
+    @app.get("/api/scenario-tools/new-draft")
+    def scenario_new_draft():
+        return {"scenario": new_draft()}
+
+    @app.post("/api/scenario-tools/check")
+    def scenario_check(body: ScenarioIn):
+        return tool(check_draft, body.scenario)
+
+    @app.post("/api/scenario-tools/plan")
+    def scenario_plan(body: ScenarioIn):
+        return tool(plan_preview, body.scenario)
+
+    @app.post("/api/scenario-tools/generate-events")
+    def scenario_generate(body: GenerateIn):
+        return tool(generate_events, body.scenario, body.count, body.seed)
 
     @app.get("/api/projects")
     def list_projects():

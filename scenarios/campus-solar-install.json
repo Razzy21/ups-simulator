@@ -1,0 +1,1044 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "campus-solar-install",
+  "title": "Solar panels on the campus sports hall",
+  "description": "Your team is installing a 250 kW solar system on the roof of the campus sports hall, connected to the grid before the summer. Roof strength, the grid operator and the weather all have a say.",
+  "durationDays": 28,
+  "assumptions": [
+    "Team of seven: project manager, electrical engineer, structural engineer, two installers, electrician and grid liaison.",
+    "The university wants the system live before the summer break to qualify for a green-energy grant.",
+    "Panels and inverters are delivered; the crane and roof safety system are hired.",
+    "Measures are health scores from 0 (critical) to 100 (excellent), not literal percentages.",
+    "Effects of decisions are simplified training models, not statistical forecasts.",
+    "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
+    "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
+    "Low morale slows the team down: productivity falls as the morale measure drops.",
+    "Budget EUR 97,000 for a team of 7. Quality target 70."
+  ],
+  "project": {
+    "type": "infrastructure",
+    "currency": "EUR",
+    "budget": 97000,
+    "qualityTarget": 70,
+    "team": [
+      {
+        "id": "pm",
+        "name": "Olivia (project manager)",
+        "role": "Management",
+        "dailyCost": 510
+      },
+      {
+        "id": "eeng",
+        "name": "Musa (electrical engineer)",
+        "role": "Electrical",
+        "dailyCost": 520
+      },
+      {
+        "id": "struct",
+        "name": "Ingrid (structural engineer)",
+        "role": "Engineering",
+        "dailyCost": 540
+      },
+      {
+        "id": "inst-1",
+        "name": "Carlos (installer)",
+        "role": "Installation",
+        "dailyCost": 380
+      },
+      {
+        "id": "inst-2",
+        "name": "Priya (installer)",
+        "role": "Installation",
+        "dailyCost": 380
+      },
+      {
+        "id": "spark",
+        "name": "Dmitri (electrician)",
+        "role": "Electrical",
+        "dailyCost": 420
+      },
+      {
+        "id": "grid",
+        "name": "Ama (grid liaison)",
+        "role": "Liaison",
+        "dailyCost": 450
+      }
+    ],
+    "resources": [
+      {
+        "id": "crane",
+        "label": "Crane",
+        "kind": "equipment",
+        "unit": "crane",
+        "quantity": 1
+      },
+      {
+        "id": "harness",
+        "label": "Roof safety system",
+        "kind": "equipment",
+        "unit": "sets",
+        "quantity": 2
+      },
+      {
+        "id": "panels",
+        "label": "Solar panels",
+        "kind": "material",
+        "unit": "panels",
+        "quantity": 600
+      },
+      {
+        "id": "inverters",
+        "label": "Inverters",
+        "kind": "material",
+        "unit": "inverters",
+        "quantity": 5
+      }
+    ],
+    "tasks": [
+      {
+        "id": "roof-survey",
+        "title": "Roof strength survey",
+        "effortDays": 3,
+        "assignee": "struct"
+      },
+      {
+        "id": "system-design",
+        "title": "System and wiring design",
+        "effortDays": 4,
+        "assignee": "eeng",
+        "dependsOn": [
+          "roof-survey"
+        ]
+      },
+      {
+        "id": "grid-application",
+        "title": "Grid connection application",
+        "effortDays": 6,
+        "assignee": "grid",
+        "dependsOn": [
+          "system-design"
+        ]
+      },
+      {
+        "id": "mounting",
+        "title": "Install mounting rails",
+        "effortDays": 4,
+        "assignee": "inst-1",
+        "dependsOn": [
+          "system-design"
+        ],
+        "needs": [
+          {
+            "resource": "crane",
+            "quantity": 1
+          },
+          {
+            "resource": "harness",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "panels-on",
+        "title": "Install panels",
+        "effortDays": 6,
+        "assignee": "inst-2",
+        "dependsOn": [
+          "mounting"
+        ],
+        "needs": [
+          {
+            "resource": "crane",
+            "quantity": 1
+          },
+          {
+            "resource": "harness",
+            "quantity": 1
+          },
+          {
+            "resource": "panels",
+            "quantity": 600
+          }
+        ]
+      },
+      {
+        "id": "dc-wiring",
+        "title": "DC wiring",
+        "effortDays": 4,
+        "assignee": "spark",
+        "dependsOn": [
+          "panels-on"
+        ],
+        "needs": [
+          {
+            "resource": "harness",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "inverters-in",
+        "title": "Install inverters",
+        "effortDays": 2,
+        "assignee": "eeng",
+        "dependsOn": [
+          "mounting"
+        ],
+        "needs": [
+          {
+            "resource": "inverters",
+            "quantity": 5
+          }
+        ]
+      },
+      {
+        "id": "ac-connection",
+        "title": "AC connection to the building",
+        "effortDays": 3,
+        "assignee": "spark",
+        "dependsOn": [
+          "dc-wiring",
+          "inverters-in"
+        ]
+      },
+      {
+        "id": "inspection",
+        "title": "Electrical inspection",
+        "effortDays": 2,
+        "assignee": "eeng",
+        "dependsOn": [
+          "ac-connection"
+        ]
+      },
+      {
+        "id": "grid-connect",
+        "title": "Grid connection and switch-on",
+        "effortDays": 1,
+        "assignee": "grid",
+        "dependsOn": [
+          "inspection",
+          "grid-application"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "id": "roof",
+        "title": "Roof needs strengthening",
+        "category": "technical",
+        "likelihood": 3,
+        "impact": 4,
+        "mitigation": "Survey the roof before ordering, and budget for reinforcement."
+      },
+      {
+        "id": "weather",
+        "title": "Wind and rain stop roof work",
+        "category": "other",
+        "likelihood": 4,
+        "impact": 3,
+        "mitigation": "Plan roof work with weather buffers and keep indoor tasks ready."
+      },
+      {
+        "id": "grid-delay",
+        "title": "Grid operator is slow",
+        "category": "regulatory",
+        "likelihood": 4,
+        "impact": 3,
+        "mitigation": "Submit the grid application as early as possible and follow it up weekly."
+      },
+      {
+        "id": "panel-damage",
+        "title": "Panels damaged in delivery",
+        "category": "supplier",
+        "likelihood": 2,
+        "impact": 3,
+        "mitigation": "Inspect every pallet on arrival and agree replacement terms."
+      },
+      {
+        "id": "injury",
+        "title": "Safety incident on the roof",
+        "category": "staff",
+        "likelihood": 2,
+        "impact": 5,
+        "mitigation": "Daily safety briefings and fall protection for everyone on the roof."
+      },
+      {
+        "id": "price",
+        "title": "Panel price increase",
+        "category": "budget",
+        "likelihood": 2,
+        "impact": 3,
+        "mitigation": "Fix the price in the purchase contract."
+      }
+    ]
+  },
+  "measures": [
+    {
+      "id": "schedule",
+      "label": "Schedule",
+      "unit": "pts",
+      "initial": 80,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.3
+    },
+    {
+      "id": "budget",
+      "label": "Budget",
+      "unit": "pts",
+      "initial": 80,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.2
+    },
+    {
+      "id": "quality",
+      "label": "Quality",
+      "unit": "pts",
+      "initial": 70,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": 0
+    },
+    {
+      "id": "morale",
+      "label": "Team morale",
+      "unit": "pts",
+      "initial": 75,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.15
+    }
+  ],
+  "milestones": [
+    {
+      "id": "design",
+      "label": "Design done",
+      "day": 7
+    },
+    {
+      "id": "roof-ready",
+      "label": "Rails installed",
+      "day": 12
+    },
+    {
+      "id": "panels",
+      "label": "Panels on",
+      "day": 19
+    },
+    {
+      "id": "live",
+      "label": "System live",
+      "day": 28
+    }
+  ],
+  "events": [
+    {
+      "id": "roof-weak",
+      "day": 3,
+      "title": "Roof needs strengthening",
+      "description": "The survey finds two roof beams that cannot carry the panels without reinforcement.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -3
+        },
+        {
+          "measure": "budget",
+          "delta": -3
+        }
+      ],
+      "bottleneck": "Roof strength",
+      "decisionId": "roof-decision",
+      "risk": "roof",
+      "impacts": {
+        "delays": [
+          {
+            "task": "roof-survey",
+            "days": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "grid-slow",
+      "day": 8,
+      "title": "Grid operator asks for more data",
+      "description": "The grid operator wants a full harmonic study before it will process the application.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -3
+        }
+      ],
+      "bottleneck": "Grid approval",
+      "decisionId": "grid-decision",
+      "risk": "grid-delay",
+      "impacts": {
+        "delays": [
+          {
+            "task": "grid-application",
+            "days": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "storm",
+      "day": 12,
+      "title": "Storm stops roof work",
+      "description": "High winds are forecast for several days. Nobody can work on the roof safely.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -4
+        },
+        {
+          "measure": "morale",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Weather stop",
+      "decisionId": "storm-decision",
+      "risk": "weather",
+      "impacts": {
+        "delays": [
+          {
+            "task": "mounting",
+            "days": 2
+          },
+          {
+            "task": "panels-on",
+            "days": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "damaged-panels",
+      "day": 15,
+      "title": "Pallet of panels arrives damaged",
+      "description": "Forty panels arrive with cracked glass.",
+      "effects": [
+        {
+          "measure": "budget",
+          "delta": -2
+        },
+        {
+          "measure": "schedule",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Missing panels",
+      "decisionId": "panel-decision",
+      "risk": "panel-damage",
+      "impacts": {
+        "resources": [
+          {
+            "resource": "panels",
+            "delta": -40
+          }
+        ]
+      }
+    },
+    {
+      "id": "first-string",
+      "day": 18,
+      "title": "First string produces power",
+      "description": "The first string of panels is connected and the meter starts turning. The team celebrates.",
+      "effects": [
+        {
+          "measure": "morale",
+          "delta": 4
+        },
+        {
+          "measure": "quality",
+          "delta": 2
+        }
+      ]
+    },
+    {
+      "id": "near-miss",
+      "day": 20,
+      "title": "Near-miss on the roof",
+      "description": "An installer slips near the roof edge. The fall protection works, but the safety officer halts work for a review.",
+      "effects": [
+        {
+          "measure": "morale",
+          "delta": -4
+        },
+        {
+          "measure": "quality",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Safety review",
+      "decisionId": "safety-decision",
+      "risk": "injury",
+      "impacts": {
+        "absences": [
+          {
+            "member": "inst-2",
+            "days": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "inverter-fault",
+      "day": 24,
+      "title": "An inverter fails its self-test",
+      "description": "One of the five inverters reports an internal fault at power-up.",
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -4
+        },
+        {
+          "measure": "schedule",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Faulty inverter",
+      "decisionId": "inverter-decision",
+      "impacts": {
+        "delays": [
+          {
+            "task": "ac-connection",
+            "days": 2
+          }
+        ]
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "id": "roof-decision",
+      "prompt": "The roof needs strengthening. What do you do?",
+      "options": [
+        {
+          "id": "reinforce",
+          "label": "Reinforce the beams",
+          "tradeoff": "Safe and permanent, but costs money and time.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": 6
+            },
+            {
+              "measure": "budget",
+              "delta": -5
+            },
+            {
+              "measure": "schedule",
+              "delta": -2
+            }
+          ],
+          "resolves": [
+            "roof-weak"
+          ],
+          "impacts": {
+            "cost": 6000,
+            "delays": [
+              {
+                "task": "mounting",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "lighter-panels",
+          "label": "Use lighter panels and skip the weak area",
+          "tradeoff": "No construction work, but the system makes less power.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -4
+            },
+            {
+              "measure": "schedule",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "roof-weak"
+          ],
+          "impacts": {
+            "cost": 1500
+          }
+        },
+        {
+          "id": "second-opinion",
+          "label": "Get a second structural opinion",
+          "tradeoff": "Might avoid the work, but takes time.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -4
+            },
+            {
+              "measure": "budget",
+              "delta": -1
+            }
+          ],
+          "impacts": {
+            "cost": 800,
+            "delays": [
+              {
+                "task": "system-design",
+                "days": 2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "grid-decision",
+      "prompt": "The grid operator wants a harmonic study. How do you respond?",
+      "options": [
+        {
+          "id": "consultant-study",
+          "label": "Pay a consultant to do the study",
+          "tradeoff": "Fast and complete, but expensive.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -5
+            },
+            {
+              "measure": "schedule",
+              "delta": 3
+            }
+          ],
+          "resolves": [
+            "grid-slow"
+          ],
+          "impacts": {
+            "cost": 3800,
+            "delays": [
+              {
+                "task": "grid-application",
+                "days": -2
+              }
+            ]
+          }
+        },
+        {
+          "id": "own-study",
+          "label": "Have Musa do the study",
+          "tradeoff": "Cheaper, but takes him off other work.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -1
+            },
+            {
+              "measure": "quality",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "grid-slow"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "grid-application",
+                "days": -1
+              },
+              {
+                "task": "inverters-in",
+                "days": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "escalate-grid",
+          "label": "Escalate through the university",
+          "tradeoff": "Might speed things up, or might annoy them.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -2
+            },
+            {
+              "measure": "morale",
+              "delta": -1
+            }
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "grid-application",
+                "days": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "storm-decision",
+      "prompt": "A storm will stop roof work for days. What do you do?",
+      "options": [
+        {
+          "id": "indoor-work",
+          "label": "Move to indoor work while it passes",
+          "tradeoff": "No cost, but the roof work slips.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -2
+            },
+            {
+              "measure": "morale",
+              "delta": 1
+            }
+          ],
+          "resolves": [
+            "storm"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "inverters-in",
+                "days": -1
+              }
+            ]
+          }
+        },
+        {
+          "id": "weekend-shifts",
+          "label": "Catch up with weekend shifts afterwards",
+          "tradeoff": "Recovers the time, but tiring and costly.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": 3
+            },
+            {
+              "measure": "morale",
+              "delta": -4
+            },
+            {
+              "measure": "budget",
+              "delta": -3
+            }
+          ],
+          "resolves": [
+            "storm"
+          ],
+          "impacts": {
+            "cost": 2500,
+            "delays": [
+              {
+                "task": "mounting",
+                "days": -2
+              }
+            ]
+          }
+        },
+        {
+          "id": "extra-crew",
+          "label": "Bring in an extra installation crew",
+          "tradeoff": "Faster recovery, at a day rate.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -5
+            },
+            {
+              "measure": "schedule",
+              "delta": 3
+            },
+            {
+              "measure": "morale",
+              "delta": 1
+            }
+          ],
+          "resolves": [
+            "storm"
+          ],
+          "impacts": {
+            "addStaff": [
+              {
+                "name": "Extra installation crew",
+                "role": "Installation",
+                "dailyCost": 650,
+                "days": 6
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "panel-decision",
+      "prompt": "Forty panels arrived broken. What now?",
+      "options": [
+        {
+          "id": "express-replace",
+          "label": "Order express replacements",
+          "tradeoff": "Quick, but you pay the express fee.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -4
+            },
+            {
+              "measure": "schedule",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "damaged-panels"
+          ],
+          "impacts": {
+            "cost": 2400,
+            "resources": [
+              {
+                "resource": "panels",
+                "delta": 40
+              }
+            ]
+          }
+        },
+        {
+          "id": "claim-wait",
+          "label": "Claim from the carrier and wait",
+          "tradeoff": "Free, but the panels arrive late.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -5
+            },
+            {
+              "measure": "budget",
+              "delta": 1
+            }
+          ],
+          "resolves": [
+            "damaged-panels"
+          ],
+          "impacts": {
+            "resources": [
+              {
+                "resource": "panels",
+                "delta": 40
+              }
+            ],
+            "delays": [
+              {
+                "task": "panels-on",
+                "days": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "smaller-system",
+          "label": "Install a slightly smaller system",
+          "tradeoff": "No delay, but less power for the university.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -5
+            },
+            {
+              "measure": "schedule",
+              "delta": 1
+            }
+          ],
+          "resolves": [
+            "damaged-panels"
+          ],
+          "impacts": {
+            "resources": [
+              {
+                "resource": "panels",
+                "delta": 40
+              }
+            ],
+            "delays": [
+              {
+                "task": "panels-on",
+                "days": -1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "safety-decision",
+      "prompt": "After the near-miss, how do you restart work?",
+      "options": [
+        {
+          "id": "full-review",
+          "label": "Full safety review and retraining",
+          "tradeoff": "Takes time, but the team feels safe.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": 4
+            },
+            {
+              "measure": "morale",
+              "delta": 5
+            },
+            {
+              "measure": "schedule",
+              "delta": -3
+            }
+          ],
+          "resolves": [
+            "near-miss"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "dc-wiring",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "quick-briefing",
+          "label": "Quick briefing and restart",
+          "tradeoff": "Minimal delay, but some people are uneasy.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": 1
+            },
+            {
+              "measure": "morale",
+              "delta": -2
+            }
+          ],
+          "resolves": [
+            "near-miss"
+          ]
+        },
+        {
+          "id": "safety-officer",
+          "label": "Hire a full-time safety officer",
+          "tradeoff": "Very safe, but costly.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -5
+            },
+            {
+              "measure": "morale",
+              "delta": 4
+            },
+            {
+              "measure": "quality",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "near-miss"
+          ],
+          "impacts": {
+            "cost": 3500
+          }
+        }
+      ]
+    },
+    {
+      "id": "inverter-decision",
+      "prompt": "An inverter is faulty. What do you do?",
+      "options": [
+        {
+          "id": "warranty-swap",
+          "label": "Wait for a warranty replacement",
+          "tradeoff": "Free, but takes several days.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -4
+            },
+            {
+              "measure": "budget",
+              "delta": 1
+            }
+          ],
+          "resolves": [
+            "inverter-fault"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "ac-connection",
+                "days": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "buy-inverter",
+          "label": "Buy a new inverter locally",
+          "tradeoff": "Fast, but you pay twice.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -4
+            },
+            {
+              "measure": "schedule",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "inverter-fault"
+          ],
+          "impacts": {
+            "cost": 3000,
+            "delays": [
+              {
+                "task": "ac-connection",
+                "days": -1
+              }
+            ]
+          }
+        },
+        {
+          "id": "go-live-four",
+          "label": "Go live on four inverters",
+          "tradeoff": "Meets the date, but at 80% capacity.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -5
+            },
+            {
+              "measure": "schedule",
+              "delta": 3
+            }
+          ],
+          "resolves": [
+            "inverter-fault"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "ac-connection",
+                "days": -2
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

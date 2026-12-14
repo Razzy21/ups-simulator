@@ -5,6 +5,7 @@
 | Runs: scenario id, settings, the list of actions taken, day, status, score | SQLite file `data/ups.sqlite3` (`UPS_DB_PATH`) | Deleted after **7 days** without activity (`UPS_RUN_TTL_MINUTES`, default 10080), or on `DELETE /api/runs/{id}` |
 | Stored runs overall | SQLite file | At most **500** (`UPS_MAX_RUNS`); least recently used runs are deleted first |
 | Saved projects: name, scenario id, settings | SQLite file | Until someone deletes them (at most 200) |
+| User-made scenarios (whatever the user typed into the builder) | SQLite file | Until someone deletes them (at most 100) |
 | Live runs | Server memory (a cache) | Until the server restarts; rebuilt from the database on demand |
 | Which runs belong to this browser | The browser's `localStorage` (`upsRuns`, run ids only) | Until the user clears site data |
 | Client address (for rate limiting) | Server memory | About one minute (sliding window) |

@@ -35,6 +35,12 @@ CREATE TABLE IF NOT EXISTS runs (
     last_active  REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS runs_last_active ON runs(last_active);
+CREATE TABLE IF NOT EXISTS custom_scenarios (
+    scenario_id  TEXT PRIMARY KEY,
+    data         TEXT NOT NULL,
+    created      REAL NOT NULL,
+    updated      REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS projects (
     project_id   TEXT PRIMARY KEY,
     name         TEXT NOT NULL,
@@ -44,6 +50,7 @@ CREATE TABLE IF NOT EXISTS projects (
 );
 """
 MAX_PROJECTS = 200
+MAX_CUSTOM_SCENARIOS = 100
 
 
 class RunNotFoundError(UPSError):
@@ -56,6 +63,10 @@ class ProjectNotFoundError(UPSError):
 
 class TooManyProjectsError(UPSError):
     code = "too_many_projects"
+
+
+class TooManyScenariosError(UPSError):
+    code = "too_many_scenarios"
 
 
 @dataclass
@@ -218,6 +229,32 @@ class RunStore:
         return {"projectId": row["project_id"], "name": row["name"], "scenarioId": row["scenario_id"],
                 "scenarioTitle": sc.title if sc else None, "settings": json.loads(row["settings"]),
                 "created": row["created"]}
+
+    # ----- user-made scenarios ----------------------------------------------------
+    def list_custom_scenarios(self) -> list[tuple[str, dict]]:
+        with self._lock:
+            rows = self._db.execute("SELECT scenario_id, data FROM custom_scenarios ORDER BY created").fetchall()
+        return [(r["scenario_id"], json.loads(r["data"])) for r in rows]
+
+    def save_custom_scenario(self, scenario_id: str, data: dict, new: bool) -> None:
+        with self._lock:
+            now = self._clock()
+            if new:
+                if self._db.execute("SELECT COUNT(*) FROM custom_scenarios").fetchone()[0] >= MAX_CUSTOM_SCENARIOS:
+                    raise TooManyScenariosError(f"There are already {MAX_CUSTOM_SCENARIOS} custom scenarios. Delete one first.")
+                self._db.execute("INSERT INTO custom_scenarios VALUES (?,?,?,?)", (scenario_id, json.dumps(data), now, now))
+            else:
+                self._db.execute("UPDATE custom_scenarios SET data = ?, updated = ? WHERE scenario_id = ?",
+                                 (json.dumps(data), now, scenario_id))
+            # live runs of this scenario now replay against the new version
+            for rid in [rid for rid, rec in self._cache.items() if rec.sim.scenario.id == scenario_id]:
+                self._cache.pop(rid, None)
+
+    def delete_custom_scenario(self, scenario_id: str) -> None:
+        with self._lock:
+            self._db.execute("DELETE FROM custom_scenarios WHERE scenario_id = ?", (scenario_id,))
+            for rid in [rid for rid, rec in self._cache.items() if rec.sim.scenario.id == scenario_id]:
+                self._cache.pop(rid, None)
 
     def close(self) -> None:
         with self._lock:

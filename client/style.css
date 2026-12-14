@@ -642,6 +642,24 @@ svg.chart line.budgetline { stroke: var(--signal); stroke-dasharray: 6 4; stroke
   border-top: 2px dashed var(--signal);
 }
 
+/* ---------- scenario builder ---------- */
+.brow { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; margin: .5rem 0; }
+.brow .field { flex: 1 1 150px; min-width: 120px; }
+.subcard { border: 1px solid var(--teal-line); background: var(--panel-2); padding: .7rem .9rem; margin: .7rem 0; }
+.subcard > summary { cursor: pointer; font-weight: 600; padding: .2rem 0; }
+.subcard .subcard { background: var(--panel); }
+.field textarea {
+  font: 400 .95rem/1.4 var(--font-body); color: var(--ink); background: var(--panel-2);
+  border: 1px solid var(--teal-line); padding: .5rem .6rem; resize: vertical; width: 100%; box-sizing: border-box;
+}
+.deps { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; margin: .4rem 0; }
+label.check { display: inline-flex; align-items: center; gap: .25rem; font-size: .9rem; cursor: pointer; }
+button.small-btn { padding: .4rem .7rem; font-size: .68rem; }
+.decision-edit { border-left: 3px solid var(--amber); padding-left: .9rem; margin-top: 1rem; }
+.impacts { margin-bottom: .4rem; }
+.card.byop { border-left: 4px solid var(--teal); }
+.card h2 .badge.tiny { vertical-align: middle; }
+
 /* ---------- misc ---------- */
 .muted { color: var(--muted); }
 p { margin: .5rem 0; }
