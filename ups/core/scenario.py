@@ -37,12 +37,44 @@ class Milestone:
 
 
 @dataclass(frozen=True)
+class Impacts:
+    """Real-world consequences in the optional project model (euros, work days, people, stock)."""
+    cost: float = 0.0                              # unplanned spend (negative = a saving)
+    budget_change: float = 0.0                     # budget cut (negative) or extension
+    delays: tuple[tuple[str, float], ...] = ()     # (task id, extra work days; negative = speed-up)
+    absences: tuple[tuple[str, int], ...] = ()     # (member id, days away)
+    resources: tuple[tuple[str, int], ...] = ()    # (resource id, change in quantity)
+    add_staff: tuple[dict, ...] = ()               # temporary helpers: name, role, dailyCost, days
+
+    @property
+    def empty(self) -> bool:
+        return not (self.cost or self.budget_change or self.delays or self.absences or self.resources or self.add_staff)
+
+
+NO_IMPACTS = Impacts()
+
+
+def _impacts(d) -> Impacts:
+    if not d:
+        return NO_IMPACTS
+    return Impacts(
+        cost=float(d.get("cost", 0)), budget_change=float(d.get("budgetChange", 0)),
+        delays=tuple((x["task"], float(x["days"])) for x in d.get("delays", [])),
+        absences=tuple((x["member"], int(x["days"])) for x in d.get("absences", [])),
+        resources=tuple((x["resource"], int(x["delta"])) for x in d.get("resources", [])),
+        add_staff=tuple({"name": x["name"], "role": x["role"], "dailyCost": float(x["dailyCost"]),
+                         "days": int(x["days"])} for x in d.get("addStaff", [])),
+    )
+
+
+@dataclass(frozen=True)
 class Option:
     id: str
     label: str
     tradeoff: str
     effects: tuple[Effect, ...]
     resolves: tuple[str, ...] = ()
+    impacts: Impacts = NO_IMPACTS
 
 
 @dataclass(frozen=True)
@@ -61,6 +93,78 @@ class Event:
     effects: tuple[Effect, ...] = ()
     bottleneck: str | None = None
     decision_id: str | None = None
+    risk: str | None = None
+    impacts: Impacts = NO_IMPACTS
+
+
+@dataclass(frozen=True)
+class TeamMember:
+    id: str
+    name: str
+    role: str
+    daily_cost: float
+    capacity: int = 1
+
+
+@dataclass(frozen=True)
+class Resource:
+    id: str
+    label: str
+    kind: str          # "equipment" (held while a task runs) or "material" (used up when a task starts)
+    quantity: int
+    unit: str = ""
+
+
+@dataclass(frozen=True)
+class Task:
+    id: str
+    title: str
+    effort_days: float
+    assignee: str
+    depends_on: tuple[str, ...] = ()
+    needs: tuple[tuple[str, int], ...] = ()
+
+
+@dataclass(frozen=True)
+class Risk:
+    id: str
+    title: str
+    category: str
+    likelihood: int    # 1 (rare) .. 5 (almost certain)
+    impact: int        # 1 (minor) .. 5 (severe)
+    mitigation: str
+
+    @property
+    def score(self) -> int:
+        return self.likelihood * self.impact
+
+
+@dataclass(frozen=True)
+class Project:
+    type: str
+    currency: str
+    budget: float
+    quality_target: float
+    team: tuple[TeamMember, ...]
+    resources: tuple[Resource, ...]
+    tasks: tuple[Task, ...]
+    risks: tuple[Risk, ...]
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Project":
+        return cls(
+            type=d["type"], currency=d.get("currency", "EUR"), budget=float(d["budget"]),
+            quality_target=float(d["qualityTarget"]),
+            team=tuple(TeamMember(m["id"], m["name"], m["role"], float(m["dailyCost"]), m.get("capacity", 1))
+                       for m in d["team"]),
+            resources=tuple(Resource(r["id"], r["label"], r["kind"], r["quantity"], r.get("unit", ""))
+                            for r in d.get("resources", [])),
+            tasks=tuple(Task(t["id"], t["title"], float(t["effortDays"]), t["assignee"],
+                             tuple(t.get("dependsOn", [])), tuple((n["resource"], n["quantity"]) for n in t.get("needs", [])))
+                        for t in d["tasks"]),
+            risks=tuple(Risk(r["id"], r["title"], r["category"], r["likelihood"], r["impact"], r["mitigation"])
+                        for r in d.get("risks", [])),
+        )
 
 
 def _effects(items) -> tuple[Effect, ...]:
@@ -78,6 +182,7 @@ class Scenario:
     milestones: tuple[Milestone, ...]
     events: tuple[Event, ...]
     decisions: tuple[Decision, ...]
+    project: Project | None = None
     _events: dict = field(init=False, repr=False)
     _decisions: dict = field(init=False, repr=False)
     _measures: dict = field(init=False, repr=False)
@@ -121,7 +226,7 @@ class Scenario:
                 Event(
                     id=e["id"], day=e["day"], title=e["title"], description=e["description"],
                     effects=_effects(e.get("effects", [])), bottleneck=e.get("bottleneck"),
-                    decision_id=e.get("decisionId"),
+                    decision_id=e.get("decisionId"), risk=e.get("risk"), impacts=_impacts(e.get("impacts")),
                 )
                 for e in d["events"]
             ),
@@ -132,12 +237,14 @@ class Scenario:
                         Option(
                             id=o["id"], label=o["label"], tradeoff=o["tradeoff"],
                             effects=_effects(o["effects"]), resolves=tuple(o.get("resolves", [])),
+                            impacts=_impacts(o.get("impacts")),
                         )
                         for o in dec["options"]
                     ),
                 )
                 for dec in d["decisions"]
             ),
+            project=Project.from_dict(d["project"]) if d.get("project") else None,
         )
 
     def public_info(self) -> dict:
@@ -154,6 +261,24 @@ class Scenario:
                 for m in self.measures
             ],
             "milestones": [{"id": m.id, "label": m.label, "day": m.day} for m in self.milestones],
+            "project": self._public_project(),
+        }
+
+    def _public_project(self) -> dict | None:
+        """The plan a project manager would have on day 0: budget, team, tasks, risk register. No events."""
+        p = self.project
+        if p is None:
+            return None
+        return {
+            "type": p.type, "currency": p.currency, "budget": p.budget, "qualityTarget": p.quality_target,
+            "deadlineDays": self.duration_days,
+            "team": [{"id": m.id, "name": m.name, "role": m.role, "dailyCost": m.daily_cost} for m in p.team],
+            "tasks": [{"id": t.id, "title": t.title, "effortDays": t.effort_days, "assignee": t.assignee,
+                       "dependsOn": list(t.depends_on)} for t in p.tasks],
+            "resources": [{"id": r.id, "label": r.label, "kind": r.kind, "quantity": r.quantity, "unit": r.unit}
+                          for r in p.resources],
+            "risks": [{"id": r.id, "title": r.title, "category": r.category, "likelihood": r.likelihood,
+                       "impact": r.impact, "mitigation": r.mitigation} for r in p.risks],
         }
 
 

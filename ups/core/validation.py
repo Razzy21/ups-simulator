@@ -123,6 +123,107 @@ def _semantic_issues(d: dict) -> list[dict]:
                 add(path, f"has the same effects as option '{signatures[sig]}'; each option needs a different modeled effect")
             else:
                 signatures[sig] = opt["id"]
+
+    issues += _project_issues(d)
+    return issues
+
+
+def _find_cycle(tasks: list[dict]) -> list[str] | None:
+    deps = {t["id"]: [x for x in t.get("dependsOn", [])] for t in tasks}
+    state: dict[str, int] = {}          # 1 = visiting, 2 = done
+    stack: list[str] = []
+
+    def visit(n: str) -> list[str] | None:
+        state[n] = 1
+        stack.append(n)
+        for m in deps.get(n, []):
+            if m not in deps:
+                continue
+            if state.get(m) == 1:
+                return stack[stack.index(m):] + [m]
+            if state.get(m) is None:
+                found = visit(m)
+                if found:
+                    return found
+        stack.pop()
+        state[n] = 2
+        return None
+
+    for t in deps:
+        if state.get(t) is None:
+            found = visit(t)
+            if found:
+                return found
+    return None
+
+
+def _project_issues(d: dict) -> list[dict]:
+    """Checks for the optional `project` block and for event/option `impacts` and `risk` references."""
+    issues: list[dict] = []
+
+    def add(path: str, msg: str) -> None:
+        issues.append({"path": path, "message": msg})
+
+    p = d.get("project")
+    uses_project = any(e.get("impacts") or e.get("risk") for e in d["events"]) or any(
+        o.get("impacts") for dec in d["decisions"] for o in dec["options"])
+    if p is None:
+        if uses_project:
+            add("project", "events or options use 'impacts' or 'risk', so the scenario needs a 'project' block")
+        return issues
+
+    for name in ("team", "resources", "tasks", "risks"):
+        seen: dict[str, int] = {}
+        for i, item in enumerate(p.get(name, [])):
+            if item["id"] in seen:
+                add(f"project.{name}[{i}].id", f"duplicate id '{item['id']}' (first used at project.{name}[{seen[item['id']]}])")
+            else:
+                seen[item["id"]] = i
+
+    members = {m["id"] for m in p["team"]}
+    tasks = {t["id"] for t in p["tasks"]}
+    resources = {r["id"]: r for r in p.get("resources", [])}
+    risks = {r["id"] for r in p.get("risks", [])}
+
+    for i, t in enumerate(p["tasks"]):
+        path = f"project.tasks[{i}]"
+        if t["assignee"] not in members:
+            add(f"{path}.assignee", f"unknown team member '{t['assignee']}'")
+        for k, dep in enumerate(t.get("dependsOn", [])):
+            if dep == t["id"]:
+                add(f"{path}.dependsOn[{k}]", "a task cannot depend on itself")
+            elif dep not in tasks:
+                add(f"{path}.dependsOn[{k}]", f"unknown task '{dep}'")
+        for k, need in enumerate(t.get("needs", [])):
+            r = resources.get(need["resource"])
+            if r is None:
+                add(f"{path}.needs[{k}].resource", f"unknown resource '{need['resource']}'")
+            elif r["kind"] == "equipment" and need["quantity"] > r["quantity"]:
+                add(f"{path}.needs[{k}].quantity", f"needs {need['quantity']} but only {r['quantity']} exist, so it could never start")
+    cycle = _find_cycle(p["tasks"])
+    if cycle:
+        add("project.tasks", "dependency loop: " + " -> ".join(cycle))
+
+    def check_impacts(imp, path):
+        if not imp:
+            return
+        for k, x in enumerate(imp.get("delays", [])):
+            if x["task"] not in tasks:
+                add(f"{path}.delays[{k}].task", f"unknown task '{x['task']}'")
+        for k, x in enumerate(imp.get("absences", [])):
+            if x["member"] not in members:
+                add(f"{path}.absences[{k}].member", f"unknown team member '{x['member']}'")
+        for k, x in enumerate(imp.get("resources", [])):
+            if x["resource"] not in resources:
+                add(f"{path}.resources[{k}].resource", f"unknown resource '{x['resource']}'")
+
+    for i, e in enumerate(d["events"]):
+        check_impacts(e.get("impacts"), f"events[{i}].impacts")
+        if e.get("risk") and e["risk"] not in risks:
+            add(f"events[{i}].risk", f"unknown risk '{e['risk']}'")
+    for i, dec in enumerate(d["decisions"]):
+        for j, opt in enumerate(dec["options"]):
+            check_impacts(opt.get("impacts"), f"decisions[{i}].options[{j}].impacts")
     return issues
 
 

@@ -9,8 +9,239 @@
     "The launch date is fixed by a marketing campaign; scope is flexible, the date is not.",
     "Measures are health scores from 0 (critical) to 100 (excellent), not literal percentages.",
     "Effects of decisions are simplified training models, not statistical forecasts.",
-    "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it."
+    "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
+    "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
+    "Low morale slows the team down: productivity falls as the morale measure drops.",
+    "Budget EUR 80,000 for a team of seven. Quality target 70."
   ],
+  "project": {
+    "type": "software",
+    "currency": "EUR",
+    "budget": 80000,
+    "qualityTarget": 70,
+    "team": [
+      {
+        "id": "pm",
+        "name": "Grace (project manager)",
+        "role": "Management",
+        "dailyCost": 480
+      },
+      {
+        "id": "designer",
+        "name": "Aisha (designer)",
+        "role": "Design",
+        "dailyCost": 400
+      },
+      {
+        "id": "lead-dev",
+        "name": "Tom (lead developer)",
+        "role": "Developer",
+        "dailyCost": 520
+      },
+      {
+        "id": "front-dev",
+        "name": "Ines (front-end developer)",
+        "role": "Developer",
+        "dailyCost": 430
+      },
+      {
+        "id": "back-dev",
+        "name": "Omar (back-end developer)",
+        "role": "Developer",
+        "dailyCost": 450
+      },
+      {
+        "id": "writer",
+        "name": "Hugo (content writer)",
+        "role": "Content",
+        "dailyCost": 320
+      },
+      {
+        "id": "qa",
+        "name": "Mei (tester)",
+        "role": "QA",
+        "dailyCost": 340
+      }
+    ],
+    "resources": [
+      {
+        "id": "staging",
+        "label": "Staging environment",
+        "kind": "equipment",
+        "unit": "server",
+        "quantity": 1
+      }
+    ],
+    "tasks": [
+      {
+        "id": "discovery",
+        "title": "Discovery and sitemap",
+        "effortDays": 3,
+        "assignee": "pm"
+      },
+      {
+        "id": "wireframes",
+        "title": "Wireframes",
+        "effortDays": 4,
+        "assignee": "designer",
+        "dependsOn": [
+          "discovery"
+        ]
+      },
+      {
+        "id": "visual-design",
+        "title": "Visual design",
+        "effortDays": 4,
+        "assignee": "designer",
+        "dependsOn": [
+          "wireframes"
+        ]
+      },
+      {
+        "id": "cms-setup",
+        "title": "CMS setup",
+        "effortDays": 5,
+        "assignee": "back-dev",
+        "dependsOn": [
+          "discovery"
+        ]
+      },
+      {
+        "id": "templates",
+        "title": "Page templates",
+        "effortDays": 9,
+        "assignee": "lead-dev",
+        "dependsOn": [
+          "wireframes"
+        ]
+      },
+      {
+        "id": "components",
+        "title": "Interactive components",
+        "effortDays": 7,
+        "assignee": "front-dev",
+        "dependsOn": [
+          "visual-design"
+        ]
+      },
+      {
+        "id": "content",
+        "title": "Client content",
+        "effortDays": 8,
+        "assignee": "writer",
+        "dependsOn": [
+          "discovery"
+        ]
+      },
+      {
+        "id": "content-load",
+        "title": "Load content into the CMS",
+        "effortDays": 3,
+        "assignee": "back-dev",
+        "dependsOn": [
+          "cms-setup",
+          "content"
+        ],
+        "needs": [
+          {
+            "resource": "staging",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "integration",
+        "title": "Integrate and polish",
+        "effortDays": 5,
+        "assignee": "lead-dev",
+        "dependsOn": [
+          "templates",
+          "components",
+          "content-load"
+        ],
+        "needs": [
+          {
+            "resource": "staging",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "testing",
+        "title": "Cross-browser testing",
+        "effortDays": 3,
+        "assignee": "qa",
+        "dependsOn": [
+          "integration"
+        ],
+        "needs": [
+          {
+            "resource": "staging",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "launch",
+        "title": "Launch",
+        "effortDays": 1,
+        "assignee": "pm",
+        "dependsOn": [
+          "testing"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "id": "scope-creep",
+        "title": "Scope creep from stakeholders",
+        "category": "scope",
+        "likelihood": 4,
+        "impact": 3,
+        "mitigation": "Freeze scope at design sign-off and route new requests through a change log with cost and time attached."
+      },
+      {
+        "id": "key-person",
+        "title": "Lead developer unavailable",
+        "category": "staff",
+        "likelihood": 3,
+        "impact": 4,
+        "mitigation": "Document the template structure and pair the front-end developer with the lead from day one."
+      },
+      {
+        "id": "client-content",
+        "title": "Client content arrives late",
+        "category": "supplier",
+        "likelihood": 4,
+        "impact": 3,
+        "mitigation": "Set a content deadline in the contract and plan placeholder content for every template."
+      },
+      {
+        "id": "browser-bug",
+        "title": "Critical browser bug",
+        "category": "technical",
+        "likelihood": 3,
+        "impact": 3,
+        "mitigation": "Test on all target browsers every week, not only at the end."
+      },
+      {
+        "id": "budget-cut",
+        "title": "Mid-project budget cut",
+        "category": "budget",
+        "likelihood": 2,
+        "impact": 4,
+        "mitigation": "Report earned value to finance every week so a cut is negotiated with data, not imposed."
+      },
+      {
+        "id": "hosting",
+        "title": "Hosting migration fails",
+        "category": "technical",
+        "likelihood": 2,
+        "impact": 3,
+        "mitigation": "Rehearse the migration on staging and keep the old hosting live for a week."
+      }
+    ]
+  },
   "measures": [
     {
       "id": "schedule",
@@ -88,7 +319,8 @@
         }
       ],
       "bottleneck": "Scope growth",
-      "decisionId": "scope-decision"
+      "decisionId": "scope-decision",
+      "risk": "scope-creep"
     },
     {
       "id": "dev-out",
@@ -106,7 +338,16 @@
         }
       ],
       "bottleneck": "Developer capacity",
-      "decisionId": "capacity-decision"
+      "decisionId": "capacity-decision",
+      "impacts": {
+        "absences": [
+          {
+            "member": "lead-dev",
+            "days": 5
+          }
+        ]
+      },
+      "risk": "key-person"
     },
     {
       "id": "content-late",
@@ -120,7 +361,16 @@
         }
       ],
       "bottleneck": "Late client content",
-      "decisionId": "content-decision"
+      "decisionId": "content-decision",
+      "impacts": {
+        "delays": [
+          {
+            "task": "content",
+            "days": 6
+          }
+        ]
+      },
+      "risk": "client-content"
     },
     {
       "id": "checkout-bug",
@@ -134,7 +384,16 @@
         }
       ],
       "bottleneck": "Open critical bug",
-      "decisionId": "bug-decision"
+      "decisionId": "bug-decision",
+      "impacts": {
+        "delays": [
+          {
+            "task": "components",
+            "days": 3
+          }
+        ]
+      },
+      "risk": "browser-bug"
     },
     {
       "id": "good-feedback",
@@ -163,7 +422,11 @@
           "delta": -4
         }
       ],
-      "decisionId": "budget-decision"
+      "decisionId": "budget-decision",
+      "impacts": {
+        "budgetChange": -8000
+      },
+      "risk": "budget-cut"
     },
     {
       "id": "hosting-ok",
@@ -204,7 +467,23 @@
               "measure": "morale",
               "delta": -4
             }
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "templates",
+                "days": 3
+              },
+              {
+                "task": "components",
+                "days": 2
+              },
+              {
+                "task": "content",
+                "days": 2
+              }
+            ]
+          }
         },
         {
           "id": "negotiate",
@@ -222,7 +501,19 @@
           ],
           "resolves": [
             "scope-request"
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "templates",
+                "days": 1
+              },
+              {
+                "task": "content",
+                "days": 1
+              }
+            ]
+          }
         },
         {
           "id": "decline",
@@ -272,7 +563,15 @@
           ],
           "resolves": [
             "dev-out"
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "templates",
+                "days": -2
+              }
+            ]
+          }
         },
         {
           "id": "contractor",
@@ -294,7 +593,17 @@
           ],
           "resolves": [
             "dev-out"
-          ]
+          ],
+          "impacts": {
+            "addStaff": [
+              {
+                "name": "Contract developer",
+                "role": "Developer",
+                "dailyCost": 550,
+                "days": 7
+              }
+            ]
+          }
         },
         {
           "id": "reprioritise",
@@ -316,7 +625,19 @@
           ],
           "resolves": [
             "dev-out"
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "templates",
+                "days": -2
+              },
+              {
+                "task": "components",
+                "days": -1
+              }
+            ]
+          }
         }
       ]
     },
@@ -337,7 +658,15 @@
               "measure": "quality",
               "delta": -5
             }
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "content",
+                "days": -4
+              }
+            ]
+          }
         },
         {
           "id": "escalate",
@@ -355,7 +684,15 @@
           ],
           "resolves": [
             "content-late"
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "content",
+                "days": -2
+              }
+            ]
+          }
         },
         {
           "id": "write-ourselves",
@@ -377,7 +714,19 @@
           ],
           "resolves": [
             "content-late"
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "content",
+                "days": -3
+              },
+              {
+                "task": "templates",
+                "days": 1
+              }
+            ]
+          }
         }
       ]
     },
@@ -405,7 +754,15 @@
           ],
           "resolves": [
             "checkout-bug"
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "components",
+                "days": 1
+              }
+            ]
+          }
         },
         {
           "id": "workaround",
@@ -420,7 +777,15 @@
               "measure": "schedule",
               "delta": -1
             }
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "testing",
+                "days": 1
+              }
+            ]
+          }
         },
         {
           "id": "descope",
@@ -438,7 +803,15 @@
           ],
           "resolves": [
             "checkout-bug"
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "components",
+                "days": -1
+              }
+            ]
+          }
         }
       ]
     },
@@ -459,7 +832,16 @@
               "measure": "quality",
               "delta": -7
             }
-          ]
+          ],
+          "impacts": {
+            "cost": -1500,
+            "delays": [
+              {
+                "task": "testing",
+                "days": -1
+              }
+            ]
+          }
         },
         {
           "id": "cut-scope",
@@ -482,7 +864,16 @@
               "measure": "morale",
               "delta": -2
             }
-          ]
+          ],
+          "impacts": {
+            "cost": -1000,
+            "delays": [
+              {
+                "task": "integration",
+                "days": -1
+              }
+            ]
+          }
         },
         {
           "id": "push-back",
@@ -501,7 +892,10 @@
               "measure": "morale",
               "delta": 2
             }
-          ]
+          ],
+          "impacts": {
+            "budgetChange": 6000
+          }
         }
       ]
     }

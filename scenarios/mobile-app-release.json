@@ -10,8 +10,246 @@
     "The featuring slot is lost if the update is not live by day 21.",
     "Measures are health scores from 0 (critical) to 100 (excellent), not literal percentages.",
     "Effects of decisions are simplified training models, not statistical forecasts.",
-    "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it."
+    "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
+    "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
+    "Low morale slows the team down: productivity falls as the morale measure drops.",
+    "Budget EUR 84,000 for a team of eight. Quality target 72."
   ],
+  "project": {
+    "type": "software",
+    "currency": "EUR",
+    "budget": 84000,
+    "qualityTarget": 72,
+    "team": [
+      {
+        "id": "pm",
+        "name": "Sofia (product manager)",
+        "role": "Product",
+        "dailyCost": 500
+      },
+      {
+        "id": "designer",
+        "name": "Liam (designer)",
+        "role": "Design",
+        "dailyCost": 380
+      },
+      {
+        "id": "backend",
+        "name": "Noor (backend)",
+        "role": "Backend",
+        "dailyCost": 480
+      },
+      {
+        "id": "ios-lead",
+        "name": "Kenji (iOS lead)",
+        "role": "iOS",
+        "dailyCost": 450
+      },
+      {
+        "id": "ios-dev",
+        "name": "Ava (iOS developer)",
+        "role": "iOS",
+        "dailyCost": 420
+      },
+      {
+        "id": "android-lead",
+        "name": "Mateo (Android lead)",
+        "role": "Android",
+        "dailyCost": 450
+      },
+      {
+        "id": "android-dev",
+        "name": "Zara (Android developer)",
+        "role": "Android",
+        "dailyCost": 420
+      },
+      {
+        "id": "qa",
+        "name": "Ruth (QA)",
+        "role": "QA",
+        "dailyCost": 350
+      }
+    ],
+    "resources": [
+      {
+        "id": "devices",
+        "label": "Test devices",
+        "kind": "equipment",
+        "unit": "phones",
+        "quantity": 3
+      }
+    ],
+    "tasks": [
+      {
+        "id": "spec",
+        "title": "Finalise feature spec",
+        "effortDays": 2,
+        "assignee": "pm"
+      },
+      {
+        "id": "design",
+        "title": "UI design",
+        "effortDays": 4,
+        "assignee": "designer",
+        "dependsOn": [
+          "spec"
+        ]
+      },
+      {
+        "id": "api",
+        "title": "Backend API",
+        "effortDays": 6,
+        "assignee": "backend",
+        "dependsOn": [
+          "spec"
+        ]
+      },
+      {
+        "id": "ios-core",
+        "title": "iOS core features",
+        "effortDays": 6,
+        "assignee": "ios-lead",
+        "dependsOn": [
+          "spec"
+        ]
+      },
+      {
+        "id": "android-core",
+        "title": "Android core features",
+        "effortDays": 6,
+        "assignee": "android-lead",
+        "dependsOn": [
+          "spec"
+        ]
+      },
+      {
+        "id": "ios-ui",
+        "title": "iOS screens",
+        "effortDays": 5,
+        "assignee": "ios-dev",
+        "dependsOn": [
+          "design"
+        ],
+        "needs": [
+          {
+            "resource": "devices",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "android-ui",
+        "title": "Android screens",
+        "effortDays": 5,
+        "assignee": "android-dev",
+        "dependsOn": [
+          "design"
+        ],
+        "needs": [
+          {
+            "resource": "devices",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "integration",
+        "title": "Connect apps to the API",
+        "effortDays": 3,
+        "assignee": "backend",
+        "dependsOn": [
+          "api",
+          "ios-core",
+          "android-core"
+        ]
+      },
+      {
+        "id": "qa",
+        "title": "Regression testing",
+        "effortDays": 3,
+        "assignee": "qa",
+        "dependsOn": [
+          "ios-ui",
+          "android-ui",
+          "integration"
+        ],
+        "needs": [
+          {
+            "resource": "devices",
+            "quantity": 3
+          }
+        ]
+      },
+      {
+        "id": "store-prep",
+        "title": "Store listing and submission",
+        "effortDays": 2,
+        "assignee": "pm",
+        "dependsOn": [
+          "qa"
+        ]
+      },
+      {
+        "id": "release",
+        "title": "Store review and release",
+        "effortDays": 1,
+        "assignee": "pm",
+        "dependsOn": [
+          "store-prep"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "id": "competitor",
+        "title": "Competitor launches first",
+        "category": "scope",
+        "likelihood": 3,
+        "impact": 2,
+        "mitigation": "Agree the must-have features up front and keep a small differentiator ready instead of pivoting late."
+      },
+      {
+        "id": "fragmentation",
+        "title": "Android device fragmentation",
+        "category": "technical",
+        "likelihood": 4,
+        "impact": 3,
+        "mitigation": "Test on the most-used Android devices from week one and budget for a device lab."
+      },
+      {
+        "id": "assets",
+        "title": "Design assets arrive late",
+        "category": "supplier",
+        "likelihood": 3,
+        "impact": 3,
+        "mitigation": "Agree asset delivery dates and build with placeholder assets so developers never wait."
+      },
+      {
+        "id": "crash",
+        "title": "Critical crash found late",
+        "category": "quality",
+        "likelihood": 3,
+        "impact": 4,
+        "mitigation": "Run crash monitoring on internal builds daily and keep two days of buffer before submission."
+      },
+      {
+        "id": "store",
+        "title": "App store rejects the update",
+        "category": "regulatory",
+        "likelihood": 2,
+        "impact": 5,
+        "mitigation": "Review the store guidelines before submission and pre-check risky features."
+      },
+      {
+        "id": "key-person",
+        "title": "A key developer leaves",
+        "category": "staff",
+        "likelihood": 2,
+        "impact": 3,
+        "mitigation": "Pair developers on core modules so no one person is a single point of failure."
+      }
+    ]
+  },
   "measures": [
     {
       "id": "schedule",
@@ -88,13 +326,14 @@
           "delta": -3
         }
       ],
-      "decisionId": "competitor-decision"
+      "decisionId": "competitor-decision",
+      "risk": "competitor"
     },
     {
       "id": "android-bugs",
       "day": 7,
       "title": "Android device fragmentation bugs",
-      "description": "Crashes appear on a long tail of older Android devices.",
+      "description": "Several Android devices show layout and crash bugs, and one of the three test phones is damaged during the bug hunt.",
       "effects": [
         {
           "measure": "quality",
@@ -106,7 +345,22 @@
         }
       ],
       "bottleneck": "Android device bugs",
-      "decisionId": "android-decision"
+      "decisionId": "android-decision",
+      "impacts": {
+        "delays": [
+          {
+            "task": "android-core",
+            "days": 3
+          }
+        ],
+        "resources": [
+          {
+            "resource": "devices",
+            "delta": -1
+          }
+        ]
+      },
+      "risk": "fragmentation"
     },
     {
       "id": "assets-late",
@@ -119,7 +373,20 @@
           "delta": -3
         }
       ],
-      "decisionId": "assets-decision"
+      "decisionId": "assets-decision",
+      "impacts": {
+        "delays": [
+          {
+            "task": "ios-ui",
+            "days": 1
+          },
+          {
+            "task": "android-ui",
+            "days": 1
+          }
+        ]
+      },
+      "risk": "assets"
     },
     {
       "id": "cold-crash",
@@ -133,7 +400,16 @@
         }
       ],
       "bottleneck": "Cold start crash",
-      "decisionId": "crash-decision"
+      "decisionId": "crash-decision",
+      "impacts": {
+        "delays": [
+          {
+            "task": "qa",
+            "days": 1
+          }
+        ]
+      },
+      "risk": "crash"
     },
     {
       "id": "beta-love",
@@ -163,7 +439,16 @@
         }
       ],
       "bottleneck": "Store policy issue",
-      "decisionId": "store-decision"
+      "decisionId": "store-decision",
+      "impacts": {
+        "delays": [
+          {
+            "task": "release",
+            "days": 1
+          }
+        ]
+      },
+      "risk": "store"
     }
   ],
   "decisions": [
@@ -188,7 +473,23 @@
               "measure": "morale",
               "delta": -2
             }
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "design",
+                "days": 2
+              },
+              {
+                "task": "ios-ui",
+                "days": 3
+              },
+              {
+                "task": "android-ui",
+                "days": 3
+              }
+            ]
+          }
         },
         {
           "id": "hold-course",
@@ -222,7 +523,19 @@
               "measure": "quality",
               "delta": 2
             }
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "design",
+                "days": 1
+              },
+              {
+                "task": "api",
+                "days": 1
+              }
+            ]
+          }
         }
       ]
     },
@@ -250,7 +563,22 @@
           ],
           "resolves": [
             "android-bugs"
-          ]
+          ],
+          "impacts": {
+            "cost": 2400,
+            "resources": [
+              {
+                "resource": "devices",
+                "delta": 3
+              }
+            ],
+            "delays": [
+              {
+                "task": "android-core",
+                "days": -2
+              }
+            ]
+          }
         },
         {
           "id": "drop-old",
@@ -272,7 +600,15 @@
           ],
           "resolves": [
             "android-bugs"
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "android-core",
+                "days": -2
+              }
+            ]
+          }
         },
         {
           "id": "crowd-test",
@@ -287,7 +623,20 @@
               "measure": "schedule",
               "delta": -2
             }
-          ]
+          ],
+          "impacts": {
+            "cost": 600,
+            "delays": [
+              {
+                "task": "android-core",
+                "days": -1
+              },
+              {
+                "task": "qa",
+                "days": 1
+              }
+            ]
+          }
         }
       ]
     },
@@ -308,7 +657,20 @@
               "measure": "quality",
               "delta": -2
             }
-          ]
+          ],
+          "impacts": {
+            "cost": 300,
+            "delays": [
+              {
+                "task": "ios-ui",
+                "days": -1
+              },
+              {
+                "task": "android-ui",
+                "days": -1
+              }
+            ]
+          }
         },
         {
           "id": "wait-designer",
@@ -323,7 +685,15 @@
               "measure": "quality",
               "delta": 2
             }
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "design",
+                "days": 2
+              }
+            ]
+          }
         },
         {
           "id": "devs-improvise",
@@ -342,7 +712,19 @@
               "measure": "morale",
               "delta": -1
             }
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "ios-ui",
+                "days": -1
+              },
+              {
+                "task": "qa",
+                "days": 1
+              }
+            ]
+          }
         }
       ]
     },
@@ -370,7 +752,19 @@
           ],
           "resolves": [
             "cold-crash"
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "ios-core",
+                "days": 2
+              },
+              {
+                "task": "qa",
+                "days": -1
+              }
+            ]
+          }
         },
         {
           "id": "feature-flag",
@@ -385,7 +779,15 @@
               "measure": "quality",
               "delta": 4
             }
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "store-prep",
+                "days": 1
+              }
+            ]
+          }
         },
         {
           "id": "delay-release",
@@ -411,7 +813,19 @@
           ],
           "resolves": [
             "cold-crash"
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "qa",
+                "days": 1
+              },
+              {
+                "task": "release",
+                "days": 2
+              }
+            ]
+          }
         }
       ]
     },
@@ -435,7 +849,15 @@
           ],
           "resolves": [
             "store-warning"
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "release",
+                "days": 1
+              }
+            ]
+          }
         },
         {
           "id": "appeal",
@@ -450,7 +872,15 @@
               "measure": "morale",
               "delta": -2
             }
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "release",
+                "days": 3
+              }
+            ]
+          }
         },
         {
           "id": "remove-feature",
@@ -472,7 +902,15 @@
           ],
           "resolves": [
             "store-warning"
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "release",
+                "days": -1
+              }
+            ]
+          }
         }
       ]
     }

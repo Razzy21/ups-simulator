@@ -1,0 +1,1072 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "ev-battery-module",
+  "title": "Smart EV battery module for a car maker",
+  "description": "Your team must design, prototype and pilot-produce a smart battery-management module for an electric-vehicle maker. Thirty days, a fixed delivery slot at the customer's plant, and a supply chain you do not control.",
+  "durationDays": 30,
+  "assumptions": [
+    "Team of eight: product manager, two hardware engineers, firmware developer, process engineer, technician, buyer and quality inspector.",
+    "The delivery slot at the car maker's plant is fixed; missing it means waiting for the next slot.",
+    "Battery cells and control boards are bought in; the assembly line and test benches are shared equipment.",
+    "Measures are health scores from 0 (critical) to 100 (excellent), not literal percentages.",
+    "Effects of decisions are simplified training models, not statistical forecasts.",
+    "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
+    "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
+    "Low morale slows the team down: productivity falls as the morale measure drops.",
+    "Budget EUR 115,000 for a team of eight. Quality target 68."
+  ],
+  "project": {
+    "type": "hardware",
+    "currency": "EUR",
+    "budget": 115000,
+    "qualityTarget": 68,
+    "team": [
+      {
+        "id": "pm",
+        "name": "Elena (product manager)",
+        "role": "Management",
+        "dailyCost": 520
+      },
+      {
+        "id": "hw-1",
+        "name": "Ibrahim (hardware engineer)",
+        "role": "Hardware",
+        "dailyCost": 480
+      },
+      {
+        "id": "hw-2",
+        "name": "Chloe (hardware engineer)",
+        "role": "Hardware",
+        "dailyCost": 460
+      },
+      {
+        "id": "fw",
+        "name": "Arjun (firmware developer)",
+        "role": "Firmware",
+        "dailyCost": 470
+      },
+      {
+        "id": "process",
+        "name": "Marta (process engineer)",
+        "role": "Production",
+        "dailyCost": 450
+      },
+      {
+        "id": "tech",
+        "name": "Leo (technician)",
+        "role": "Production",
+        "dailyCost": 330
+      },
+      {
+        "id": "buyer",
+        "name": "Femi (buyer)",
+        "role": "Procurement",
+        "dailyCost": 380
+      },
+      {
+        "id": "qa",
+        "name": "Hana (quality inspector)",
+        "role": "Quality",
+        "dailyCost": 400
+      }
+    ],
+    "resources": [
+      {
+        "id": "line",
+        "label": "Assembly line",
+        "kind": "equipment",
+        "unit": "line",
+        "quantity": 1
+      },
+      {
+        "id": "benches",
+        "label": "Test benches",
+        "kind": "equipment",
+        "unit": "benches",
+        "quantity": 2
+      },
+      {
+        "id": "cells",
+        "label": "Battery cells",
+        "kind": "material",
+        "unit": "cells",
+        "quantity": 500
+      },
+      {
+        "id": "boards",
+        "label": "Control boards",
+        "kind": "material",
+        "unit": "boards",
+        "quantity": 120
+      }
+    ],
+    "tasks": [
+      {
+        "id": "spec",
+        "title": "Requirements and safety spec",
+        "effortDays": 2,
+        "assignee": "pm"
+      },
+      {
+        "id": "pcb",
+        "title": "Control board design",
+        "effortDays": 5,
+        "assignee": "hw-1",
+        "dependsOn": [
+          "spec"
+        ]
+      },
+      {
+        "id": "enclosure",
+        "title": "Enclosure and cooling design",
+        "effortDays": 4,
+        "assignee": "hw-2",
+        "dependsOn": [
+          "spec"
+        ]
+      },
+      {
+        "id": "firmware",
+        "title": "Battery-management firmware",
+        "effortDays": 9,
+        "assignee": "fw",
+        "dependsOn": [
+          "spec"
+        ]
+      },
+      {
+        "id": "order",
+        "title": "Order cells and boards",
+        "effortDays": 3,
+        "assignee": "buyer",
+        "dependsOn": [
+          "pcb"
+        ]
+      },
+      {
+        "id": "tooling",
+        "title": "Line tooling and fixtures",
+        "effortDays": 4,
+        "assignee": "process",
+        "dependsOn": [
+          "enclosure"
+        ],
+        "needs": [
+          {
+            "resource": "line",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "prototype",
+        "title": "Build prototypes",
+        "effortDays": 3,
+        "assignee": "tech",
+        "dependsOn": [
+          "order",
+          "tooling"
+        ],
+        "needs": [
+          {
+            "resource": "line",
+            "quantity": 1
+          },
+          {
+            "resource": "cells",
+            "quantity": 100
+          },
+          {
+            "resource": "boards",
+            "quantity": 20
+          }
+        ]
+      },
+      {
+        "id": "validation",
+        "title": "Prototype validation tests",
+        "effortDays": 4,
+        "assignee": "qa",
+        "dependsOn": [
+          "prototype",
+          "firmware"
+        ],
+        "needs": [
+          {
+            "resource": "benches",
+            "quantity": 2
+          }
+        ]
+      },
+      {
+        "id": "pilot",
+        "title": "Pilot production run",
+        "effortDays": 4,
+        "assignee": "process",
+        "dependsOn": [
+          "validation"
+        ],
+        "needs": [
+          {
+            "resource": "line",
+            "quantity": 1
+          },
+          {
+            "resource": "cells",
+            "quantity": 300
+          },
+          {
+            "resource": "boards",
+            "quantity": 80
+          }
+        ]
+      },
+      {
+        "id": "certification",
+        "title": "Safety certification tests",
+        "effortDays": 2,
+        "assignee": "qa",
+        "dependsOn": [
+          "pilot"
+        ],
+        "needs": [
+          {
+            "resource": "benches",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "ship",
+        "title": "Ship to the customer",
+        "effortDays": 1,
+        "assignee": "pm",
+        "dependsOn": [
+          "certification"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "id": "supplier",
+        "title": "Cell supplier delays delivery",
+        "category": "supplier",
+        "likelihood": 4,
+        "impact": 3,
+        "mitigation": "Qualify a second cell supplier before ordering and agree delivery penalties."
+      },
+      {
+        "id": "breakdown",
+        "title": "Assembly line breaks down",
+        "category": "technical",
+        "likelihood": 3,
+        "impact": 4,
+        "mitigation": "Book preventive maintenance and know who can repair or rent a line at short notice."
+      },
+      {
+        "id": "shortage",
+        "title": "Battery cell shortage",
+        "category": "supplier",
+        "likelihood": 3,
+        "impact": 4,
+        "mitigation": "Order 10-15% extra cells as safety stock and track stock against the build plan."
+      },
+      {
+        "id": "qc",
+        "title": "Quality-control failure",
+        "category": "quality",
+        "likelihood": 3,
+        "impact": 4,
+        "mitigation": "Inspect the first parts off the line and fix the process before building in volume."
+      },
+      {
+        "id": "staff",
+        "title": "Key production staff absent",
+        "category": "staff",
+        "likelihood": 2,
+        "impact": 3,
+        "mitigation": "Cross-train the technician on the process engineer's tasks."
+      },
+      {
+        "id": "regulation",
+        "title": "New battery regulation",
+        "category": "regulatory",
+        "likelihood": 2,
+        "impact": 4,
+        "mitigation": "Follow the EU battery regulation updates and involve a certification body early."
+      },
+      {
+        "id": "firmware-bug",
+        "title": "Late firmware safety bug",
+        "category": "technical",
+        "likelihood": 2,
+        "impact": 4,
+        "mitigation": "Run firmware on the test bench every week, not only at validation."
+      }
+    ]
+  },
+  "measures": [
+    {
+      "id": "schedule",
+      "label": "Schedule",
+      "unit": "pts",
+      "initial": 80,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.3
+    },
+    {
+      "id": "budget",
+      "label": "Budget",
+      "unit": "pts",
+      "initial": 80,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.2
+    },
+    {
+      "id": "quality",
+      "label": "Quality",
+      "unit": "pts",
+      "initial": 70,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": 0
+    },
+    {
+      "id": "morale",
+      "label": "Team morale",
+      "unit": "pts",
+      "initial": 75,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.15
+    }
+  ],
+  "milestones": [
+    {
+      "id": "design-freeze",
+      "label": "Design freeze",
+      "day": 7
+    },
+    {
+      "id": "prototypes",
+      "label": "Prototypes built",
+      "day": 15
+    },
+    {
+      "id": "pilot",
+      "label": "Pilot run",
+      "day": 24
+    },
+    {
+      "id": "delivery",
+      "label": "Delivery",
+      "day": 30
+    }
+  ],
+  "events": [
+    {
+      "id": "supplier-delay",
+      "day": 4,
+      "title": "Cell supplier delays the shipment",
+      "description": "Your battery-cell supplier says the shipment will be a week late because of a factory backlog.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -4
+        }
+      ],
+      "bottleneck": "Late battery cells",
+      "decisionId": "supplier-decision",
+      "risk": "supplier",
+      "impacts": {
+        "delays": [
+          {
+            "task": "order",
+            "days": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "line-breakdown",
+      "day": 9,
+      "title": "Assembly line breaks down",
+      "description": "A drive motor on the assembly line fails during tooling trials. The line is down.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -3
+        },
+        {
+          "measure": "morale",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Line out of service",
+      "decisionId": "breakdown-decision",
+      "risk": "breakdown",
+      "impacts": {
+        "resources": [
+          {
+            "resource": "line",
+            "delta": -1
+          }
+        ]
+      }
+    },
+    {
+      "id": "cell-shortage",
+      "day": 13,
+      "title": "Battery cells go short",
+      "description": "Part of the cell delivery failed incoming inspection. You no longer have enough cells for the pilot run.",
+      "effects": [
+        {
+          "measure": "budget",
+          "delta": -2
+        },
+        {
+          "measure": "schedule",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Cell shortage",
+      "decisionId": "shortage-decision",
+      "risk": "shortage",
+      "impacts": {
+        "resources": [
+          {
+            "resource": "cells",
+            "delta": -150
+          }
+        ]
+      }
+    },
+    {
+      "id": "first-power-on",
+      "day": 15,
+      "title": "Prototypes power on first time",
+      "description": "The first prototypes boot and balance their cells on the first try. The team is buzzing.",
+      "effects": [
+        {
+          "measure": "morale",
+          "delta": 4
+        },
+        {
+          "measure": "quality",
+          "delta": 2
+        }
+      ]
+    },
+    {
+      "id": "qc-failure",
+      "day": 17,
+      "title": "Welds fail quality control",
+      "description": "Several cell-to-busbar welds fail the pull test. Validation cannot sign off as things stand.",
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -6
+        },
+        {
+          "measure": "schedule",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Weld quality",
+      "decisionId": "qc-decision",
+      "risk": "qc",
+      "impacts": {
+        "delays": [
+          {
+            "task": "validation",
+            "days": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "process-sick",
+      "day": 21,
+      "title": "Process engineer off sick",
+      "description": "Your process engineer is ill and will be away for several days, just before the pilot run.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -3
+        },
+        {
+          "measure": "morale",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Production know-how",
+      "decisionId": "absence-decision",
+      "risk": "staff",
+      "impacts": {
+        "absences": [
+          {
+            "member": "process",
+            "days": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "new-regulation",
+      "day": 25,
+      "title": "New battery labelling rule",
+      "description": "A new EU rule requires extra battery labelling and a test report before shipment.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -3
+        }
+      ],
+      "bottleneck": "Regulatory change",
+      "decisionId": "regulation-decision",
+      "risk": "regulation",
+      "impacts": {
+        "cost": 1000,
+        "delays": [
+          {
+            "task": "certification",
+            "days": 2
+          }
+        ]
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "id": "supplier-decision",
+      "prompt": "The cells will be a week late. What do you do?",
+      "options": [
+        {
+          "id": "air-freight",
+          "label": "Pay for air freight",
+          "tradeoff": "The cells arrive much sooner, but freight is expensive.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": 4
+            },
+            {
+              "measure": "budget",
+              "delta": -6
+            }
+          ],
+          "resolves": [
+            "supplier-delay"
+          ],
+          "impacts": {
+            "cost": 3000,
+            "delays": [
+              {
+                "task": "order",
+                "days": -2
+              }
+            ]
+          }
+        },
+        {
+          "id": "second-supplier",
+          "label": "Split the order with a second supplier",
+          "tradeoff": "Faster than waiting, but the new supplier's cells are less proven.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": 2
+            },
+            {
+              "measure": "quality",
+              "delta": -3
+            },
+            {
+              "measure": "budget",
+              "delta": -2
+            }
+          ],
+          "resolves": [
+            "supplier-delay"
+          ],
+          "impacts": {
+            "cost": 1200,
+            "delays": [
+              {
+                "task": "order",
+                "days": -1
+              }
+            ]
+          }
+        },
+        {
+          "id": "wait-supplier",
+          "label": "Wait for the original supplier",
+          "tradeoff": "No extra cost, but the whole build plan slips.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -4
+            },
+            {
+              "measure": "morale",
+              "delta": -1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "breakdown-decision",
+      "prompt": "The assembly line is down. How do you get it running?",
+      "options": [
+        {
+          "id": "emergency-repair",
+          "label": "Call an emergency repair",
+          "tradeoff": "Back up quickly at a premium price.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": 2
+            },
+            {
+              "measure": "budget",
+              "delta": -4
+            }
+          ],
+          "resolves": [
+            "line-breakdown"
+          ],
+          "impacts": {
+            "cost": 2500,
+            "resources": [
+              {
+                "resource": "line",
+                "delta": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "rent-line",
+          "label": "Rent a second line",
+          "tradeoff": "Costs the most, but gives you two lines for the rest of the project.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": 4
+            },
+            {
+              "measure": "budget",
+              "delta": -8
+            },
+            {
+              "measure": "morale",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "line-breakdown"
+          ],
+          "impacts": {
+            "cost": 4500,
+            "resources": [
+              {
+                "resource": "line",
+                "delta": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "warranty-repair",
+          "label": "Wait for the warranty repair",
+          "tradeoff": "Free, but the line stays down for days.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -5
+            },
+            {
+              "measure": "morale",
+              "delta": -2
+            }
+          ],
+          "resolves": [
+            "line-breakdown"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "tooling",
+                "days": 3
+              }
+            ],
+            "resources": [
+              {
+                "resource": "line",
+                "delta": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "shortage-decision",
+      "prompt": "You are 150 cells short for the pilot run. What now?",
+      "options": [
+        {
+          "id": "spot-buy",
+          "label": "Buy cells on the spot market",
+          "tradeoff": "Solves it now at a high price per cell.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -7
+            },
+            {
+              "measure": "schedule",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "cell-shortage"
+          ],
+          "impacts": {
+            "cost": 3000,
+            "resources": [
+              {
+                "resource": "cells",
+                "delta": 150
+              }
+            ]
+          }
+        },
+        {
+          "id": "partial-order",
+          "label": "Order just enough from the main supplier",
+          "tradeoff": "Cheaper, but leaves no spare cells and takes a little longer.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -2
+            },
+            {
+              "measure": "schedule",
+              "delta": -1
+            },
+            {
+              "measure": "quality",
+              "delta": -1
+            }
+          ],
+          "resolves": [
+            "cell-shortage"
+          ],
+          "impacts": {
+            "cost": 1200,
+            "resources": [
+              {
+                "resource": "cells",
+                "delta": 60
+              }
+            ],
+            "delays": [
+              {
+                "task": "pilot",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "wait-batch",
+          "label": "Wait for the next batch",
+          "tradeoff": "No extra cost, but the pilot run starts late.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -6
+            },
+            {
+              "measure": "morale",
+              "delta": -2
+            }
+          ],
+          "resolves": [
+            "cell-shortage"
+          ],
+          "impacts": {
+            "resources": [
+              {
+                "resource": "cells",
+                "delta": 150
+              }
+            ],
+            "delays": [
+              {
+                "task": "pilot",
+                "days": 3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "qc-decision",
+      "prompt": "Welds are failing the pull test. How do you respond?",
+      "options": [
+        {
+          "id": "root-cause",
+          "label": "Stop and find the root cause",
+          "tradeoff": "Takes time now, but fixes the process for the pilot run.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": 8
+            },
+            {
+              "measure": "schedule",
+              "delta": -3
+            }
+          ],
+          "resolves": [
+            "qc-failure"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "validation",
+                "days": 1
+              },
+              {
+                "task": "tooling",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "rework-batch",
+          "label": "Rework the failed modules",
+          "tradeoff": "Fixes these parts, but the cause may come back.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": 3
+            },
+            {
+              "measure": "budget",
+              "delta": -3
+            }
+          ],
+          "impacts": {
+            "cost": 1500,
+            "delays": [
+              {
+                "task": "prototype",
+                "days": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "waiver",
+          "label": "Ask the customer for a waiver",
+          "tradeoff": "Keeps the date, but hurts quality and trust.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -8
+            },
+            {
+              "measure": "schedule",
+              "delta": 3
+            },
+            {
+              "measure": "morale",
+              "delta": -2
+            }
+          ],
+          "resolves": [
+            "qc-failure"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "validation",
+                "days": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "absence-decision",
+      "prompt": "Your process engineer is away before the pilot run. What do you do?",
+      "options": [
+        {
+          "id": "contractor",
+          "label": "Bring in a contract process engineer",
+          "tradeoff": "Covers the gap but costs money and needs onboarding.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": 2
+            },
+            {
+              "measure": "budget",
+              "delta": -4
+            }
+          ],
+          "resolves": [
+            "process-sick"
+          ],
+          "impacts": {
+            "addStaff": [
+              {
+                "name": "Contract process engineer",
+                "role": "Production",
+                "dailyCost": 620,
+                "days": 5
+              }
+            ]
+          }
+        },
+        {
+          "id": "technician-leads",
+          "label": "Let the technician lead the setup",
+          "tradeoff": "Cheap and good for growth, but a little riskier.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -3
+            },
+            {
+              "measure": "morale",
+              "delta": 3
+            }
+          ],
+          "resolves": [
+            "process-sick"
+          ]
+        },
+        {
+          "id": "postpone-pilot",
+          "label": "Postpone the pilot run",
+          "tradeoff": "Safest for quality, but the schedule takes the hit.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -5
+            },
+            {
+              "measure": "quality",
+              "delta": 2
+            }
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "pilot",
+                "days": 2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "regulation-decision",
+      "prompt": "A new labelling rule applies before shipment. How do you handle it?",
+      "options": [
+        {
+          "id": "comply-now",
+          "label": "Do the labelling work in-house",
+          "tradeoff": "Manageable, but it adds work right at the end.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -2
+            },
+            {
+              "measure": "budget",
+              "delta": -2
+            }
+          ],
+          "resolves": [
+            "new-regulation"
+          ],
+          "impacts": {
+            "cost": 1500,
+            "delays": [
+              {
+                "task": "certification",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "consultant",
+          "label": "Hire a compliance consultant",
+          "tradeoff": "Fast and reliable, at a price.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -6
+            },
+            {
+              "measure": "schedule",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "new-regulation"
+          ],
+          "impacts": {
+            "cost": 3000,
+            "delays": [
+              {
+                "task": "certification",
+                "days": -1
+              }
+            ]
+          }
+        },
+        {
+          "id": "extension",
+          "label": "Ask the customer for a later slot",
+          "tradeoff": "No extra work now, but you miss the agreed date.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -6
+            },
+            {
+              "measure": "morale",
+              "delta": -1
+            }
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "ship",
+                "days": 3
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

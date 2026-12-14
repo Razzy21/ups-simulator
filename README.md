@@ -2,7 +2,7 @@
 
 ECE Team G5.1
 
-UPS is a training simulator for project management. You pick a project scenario, move time forward, face events, and make decisions. Four measures change as you go: **Schedule, Budget, Quality and Team morale**. At the end you get a health score and a log that explains why.
+UPS is a training simulator for project management. You pick a project scenario (or create your own project from one), move time forward, face events, and make decisions. Four measures change as you go: **Schedule, Budget, Quality and Team morale**. Behind them sits a real project model: a budget in euros, tasks with dependencies, a team, equipment and materials, and a risk register. At the end you get a final evaluation and an advisor that explains why the project succeeded or failed.
 
 > It is a training simulator, not a forecast. The numbers are simplified examples, not real data.
 
@@ -19,7 +19,7 @@ source .venv/bin/activate         # Mac / Linux
 # 2. Install the packages (once)
 pip install -r requirements.txt
 
-# 3. Run the tests (should say "90 passed")
+# 3. Run the tests (should say "151 passed")
 pytest
 
 # 4. Start the app
@@ -32,11 +32,12 @@ Each time you come back, you only need to activate the environment and run step 
 
 ## How to use it
 
-1. Choose a scenario and click **Start**.
+1. Choose a scenario and click **Quick start**, or **Create custom project** to set your own name, budget, deadline, quality target, team size and complexity. **Save project and start** keeps those settings for next time.
 2. Click **Next event** (or advance 1 or 7 days).
-3. When a decision appears, read the options and click **Choose this**.
-4. Watch the four measures change. Keep going until the scenario ends.
-5. On the final screen, open **Explain outcomes** for the full log, or use **Replay** and **Reset**.
+3. When a decision appears, read the options. Click **Compare strategies** to see the forecast after each option (finish day, final cost, quality, chance of success), then click **Choose this**.
+4. Use the tabs to follow the project: **Tasks** (progress, dependencies, critical path), **Team & resources** (who is overloaded or away, equipment shortages), **Budget & KPIs** (planned vs actual spend, SPI, CPI), **Risks** (the risk register) and **Advisor** (recommendations).
+5. When the last task is done, the final report answers: on time? within budget? quality reached? which risks happened? and what could have been done better.
+6. Runs are saved. Come back later and pick **Continue a run** on the first screen.
 
 ## How it works
 
@@ -52,11 +53,38 @@ Scenarios are the recipes: plain text files in `scenarios/`.
 
 **The most important rule:** `ups/core` must never import from `ups/api` or any web framework. A test checks this.
 
+## What it can do
+
+| Capability | Where |
+|---|---|
+| Project creation: name, budget, deadline, quality target, team size, complexity; save projects | Setup screen, `ups/core/project.py` (`ProjectSettings`) |
+| Task management: tasks, owners, dependencies, progress, critical path | Tasks tab, `ups/core/project.py` |
+| Budget: euro budget, daily salaries, unplanned costs, budget cuts, planned vs actual, overruns | Budget & KPIs tab |
+| Resources: team, absences, temporary staff, overloaded people, equipment and material shortages | Team & resources tab |
+| Risks: register with likelihood x impact, mitigation, which risks materialised | Risks tab |
+| Performance: progress vs plan, earned value, SPI, CPI, productivity, utilisation | Budget & KPIs tab |
+| Decisions: options with trade-offs, and a forecast for each option before you choose | Decision panel |
+| Unexpected events: supplier delays, failures, absences, budget cuts, regulation | Scenario files |
+| Forecasts: finish day, final cost, quality, and chance of success | Forecast card, `Simulation.forecast()` |
+| Final evaluation and "what could have been done better" | Final report |
+| Advisor: strengths, weaknesses, recommendations, predictions, decision review | Advisor tab, `ups/core/advisor.py` |
+
+### How the project model works (in plain words)
+
+- Every day, each person works on one of their ready tasks. A task is ready when the tasks it depends on are done. If someone is busy or away, a free colleague in the same role picks the task up, and idle colleagues pair up on started work.
+- Everyone on the team is paid every day until the last task is done, so **delays also cost money**.
+- Events and decisions have real **impacts**: extra cost, extra work days on a task (or fewer), someone away, temporary staff, more or less equipment, a budget cut.
+- **Morale matters**: when the morale measure falls below 60, the team works more slowly.
+- Too little equipment slows a task down; missing material stops it from starting.
+- The **plan** is the same project with no events. Comparing today with the plan gives SPI and CPI.
+- The **chance of success** replays the rest of the project 400 times with the risks that have not happened yet. It is seeded, so the same situation always gives the same number.
+- The **advisor** is rule-based: fixed, readable rules, no AI model and no internet. Each finding says what it is based on.
+
 ## Technology
 
 - **Language:** Python (rules and server). JavaScript, HTML and CSS (the web page).
 - **Server:** FastAPI, started with uvicorn.
-- **Database:** none. Runs are kept in memory and deleted after 120 minutes of inactivity or when the server restarts.
+- **Database:** SQLite (built into Python, nothing to install). The file is `data/ups.sqlite3`. A run is stored as its settings and the list of actions taken; because the engine is deterministic, replaying them rebuilds the run exactly.
 - **Scenarios:** JSON files.
 - **Tests:** pytest.
 
@@ -64,13 +92,15 @@ Scenarios are the recipes: plain text files in `scenarios/`.
 
 ```
 ups/core/
-  engine.py        The simulation: time, events, decisions, measures, history, replay
+  engine.py        The simulation: time, events, decisions, measures, forecasts, history, replay
+  project.py       The project model: tasks, team, budget, resources, risks, success probability
+  advisor.py       The rule-based advisor (recommendations and explanations)
   scenario.py      Loads and reads scenario files
   validation.py    Checks scenario files and reports every problem
   errors.py        The error types the core can raise
 ups/api/
   app.py           The web requests the server understands
-  store.py         Keeps runs in memory and expires old ones
+  store.py         Saves runs and projects in SQLite and expires old runs
   settings.py      Settings read from environment variables
   main.py          Entry point used by uvicorn
 client/
@@ -85,13 +115,15 @@ docs/              Extra guides (see the list below)
 
 ## Scenarios
 
-There are three, each one a plain JSON file:
+There are five, each one a plain JSON file, covering software, hardware and infrastructure projects:
 
-| Scenario | File | Length |
-|---|---|---|
-| Website redesign | `scenarios/website-redesign.json` | 28 days |
-| Customer data migration | `scenarios/data-migration.json` | 24 days |
-| Mobile app release | `scenarios/mobile-app-release.json` | 21 days |
+| Scenario | Type | File | Length | Budget |
+|---|---|---|---|---|
+| Website redesign | Software | `scenarios/website-redesign.json` | 28 days | EUR 80,000 |
+| Customer data migration | Software | `scenarios/data-migration.json` | 24 days | EUR 76,000 |
+| Mobile app release | Software | `scenarios/mobile-app-release.json` | 21 days | EUR 84,000 |
+| Smart EV battery module | Hardware manufacturing | `scenarios/ev-battery-module.json` | 30 days | EUR 115,000 |
+| New university laboratory | Campus infrastructure | `scenarios/campus-lab-build.json` | 35 days | EUR 150,000 |
 
 ### Add a new one (no code changes)
 
@@ -100,7 +132,7 @@ There are three, each one a plain JSON file:
 3. Run `pytest`. If something is wrong, the error names the exact problem.
 4. Restart the server. The scenario appears in the list.
 
-Rules: exactly four measures; every decision has 2 to 5 options; every option has a different effect. Details are in [docs/SCENARIO_AUTHORING.md](docs/SCENARIO_AUTHORING.md).
+Rules: exactly four measures; every decision has 2 to 5 options; every option has a different effect. The `project` block (budget, team, tasks, resources, risks) and event `impacts` are optional. Details are in [docs/SCENARIO_AUTHORING.md](docs/SCENARIO_AUTHORING.md).
 
 ## The API
 
@@ -109,10 +141,16 @@ Open **http://127.0.0.1:8000/api/docs** while the app is running to try these in
 | Request | What it does |
 |---|---|
 | `GET /api/scenarios` | List scenarios |
-| `POST /api/runs` | Start a run |
-| `GET /api/runs/{id}` | Get the current state |
+| `GET /api/projects` | List saved projects |
+| `POST /api/projects` | Save a project (scenario + settings) |
+| `DELETE /api/projects/{id}` | Delete a saved project |
+| `POST /api/runs` | Start a run from `scenarioId` (+ optional `settings`) or from `projectId` |
+| `GET /api/runs?ids=a,b` | Short summaries of runs you already know the ids of |
+| `GET /api/runs/{id}` | Get the current state, including the project view |
 | `POST /api/runs/{id}/advance` | Move time forward |
+| `GET /api/runs/{id}/decisions/preview` | Forecast after each option of the waiting decision |
 | `POST /api/runs/{id}/decisions` | Submit a decision |
+| `GET /api/runs/{id}/advice` | The advisor's analysis |
 | `GET /api/runs/{id}/history` | The run log |
 | `GET /api/runs/{id}/summary` | The final health summary |
 | `GET /api/runs/{id}/replay` | Replay frames |
@@ -123,8 +161,9 @@ Open **http://127.0.0.1:8000/api/docs** while the app is running to try these in
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `UPS_RUN_TTL_MINUTES` | 120 | Delete a run after this long without activity |
-| `UPS_MAX_RUNS` | 500 | Most runs kept in memory |
+| `UPS_DB_PATH` | `data/ups.sqlite3` | The SQLite database file |
+| `UPS_RUN_TTL_MINUTES` | 10080 (7 days) | Delete a run after this long without activity |
+| `UPS_MAX_RUNS` | 500 | Most runs kept; the least recently used are deleted first |
 | `UPS_RATE_LIMIT_PER_MINUTE` | 120 | Requests per client address; 0 turns it off |
 | `UPS_ACCESS_TOKEN` | not set | If set, requests need an `X-Access-Token` header |
 | `UPS_CORS_ORIGINS` | empty | Comma-separated browser origins allowed to call the API from another site (empty = same site only) |
@@ -134,13 +173,14 @@ Open **http://127.0.0.1:8000/api/docs** while the app is running to try these in
 
 ### Hosting
 
-Run one process only (runs live in its memory): `python -m ups.api.main`, or build the `Dockerfile`. Set `UPS_HOST=0.0.0.0` and `UPS_ACCESS_TOKEN` before exposing it. Requests are logged as method, path, status and time; tokens are never logged.
+Run one process only (live runs are cached in its memory): `python -m ups.api.main`, or build the `Dockerfile`. Keep the `data/` folder on a persistent disk or volume, or runs are lost when the host restarts. Set `UPS_HOST=0.0.0.0` and `UPS_ACCESS_TOKEN` before exposing it. Requests are logged as method, path, status and time; tokens are never logged.
 
 ## Limits
 
 - Effects are simplified training models, not statistics.
-- Runs live in one server's memory, so nothing is saved between restarts and it is built for a single server process.
-- No user accounts.
+- Built for a single server process (live runs are cached in that process).
+- No user accounts. The browser remembers which runs are yours; anyone with a run's id can open it.
+- Changing a scenario file can make older saved runs of it impossible to restore; the app says so instead of crashing.
 
 ## More guides
 
@@ -153,6 +193,6 @@ Run one process only (runs live in its memory): `python -m ups.api.main`, or bui
 
 ## Project status
 
-Built: simulation core, API, dashboard, decision prompts, run log, final summary, replay and reset, three scenarios, validation and security checks, and 90 automated tests.
+Built: simulation core, project model (tasks, budget, team, resources, risks), forecasts and success probability, strategy comparison, rule-based advisor, custom and saved projects, SQLite storage, API, dashboard, run log, final evaluation, replay and reset, five scenarios (software, hardware and campus infrastructure), validation and security checks, and 151 automated tests.
 
 Still to do: rehearse the demo, test with outside users, choose where to host it, and decide whether access controls are needed.

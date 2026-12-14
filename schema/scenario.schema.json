@@ -2,95 +2,632 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ups.example/schema/scenario/1.0.0",
   "title": "UPS Scenario",
-  "description": "Data contract for a Universal Project Simulator scenario. Pure data: no code, no expressions.",
+  "description": "Data contract for a Universal Project Simulator scenario. Pure data: no code, no expressions. The optional 'project' block adds a euro budget, tasks, a team, resources and a risk register.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "id", "title", "description", "durationDays", "assumptions", "measures", "milestones", "events", "decisions"],
+  "required": [
+    "schemaVersion",
+    "id",
+    "title",
+    "description",
+    "durationDays",
+    "assumptions",
+    "measures",
+    "milestones",
+    "events",
+    "decisions"
+  ],
   "properties": {
-    "schemaVersion": { "const": "1.0.0" },
-    "id": { "$ref": "#/$defs/slug" },
-    "title": { "$ref": "#/$defs/shortText" },
-    "description": { "$ref": "#/$defs/longText" },
-    "durationDays": { "type": "integer", "minimum": 1, "maximum": 365 },
-    "assumptions": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/$defs/longText" } },
-    "measures": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "$ref": "#/$defs/measure" } },
-    "milestones": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/$defs/milestone" } },
-    "events": { "type": "array", "minItems": 1, "maxItems": 200, "items": { "$ref": "#/$defs/event" } },
-    "decisions": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "$ref": "#/$defs/decision" } }
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "id": {
+      "$ref": "#/$defs/slug"
+    },
+    "title": {
+      "$ref": "#/$defs/shortText"
+    },
+    "description": {
+      "$ref": "#/$defs/longText"
+    },
+    "durationDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365
+    },
+    "assumptions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "$ref": "#/$defs/longText"
+      }
+    },
+    "measures": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "$ref": "#/$defs/measure"
+      }
+    },
+    "milestones": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "$ref": "#/$defs/milestone"
+      }
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/decision"
+      }
+    },
+    "project": {
+      "$ref": "#/$defs/project"
+    }
   },
   "$defs": {
-    "slug": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,47}$" },
-    "shortText": { "type": "string", "minLength": 1, "maxLength": 120 },
-    "longText": { "type": "string", "minLength": 1, "maxLength": 600 },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,47}$"
+    },
+    "shortText": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "longText": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
+    },
     "effect": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["measure", "delta"],
+      "required": [
+        "measure",
+        "delta"
+      ],
       "properties": {
-        "measure": { "$ref": "#/$defs/slug" },
-        "delta": { "type": "number", "minimum": -100, "maximum": 100 }
+        "measure": {
+          "$ref": "#/$defs/slug"
+        },
+        "delta": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100
+        }
       }
     },
-    "effects": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/effect" } },
+    "effects": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "$ref": "#/$defs/effect"
+      }
+    },
     "measure": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "label", "initial", "min", "max"],
+      "required": [
+        "id",
+        "label",
+        "initial",
+        "min",
+        "max"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/slug" },
-        "label": { "$ref": "#/$defs/shortText" },
-        "unit": { "type": "string", "maxLength": 12 },
-        "initial": { "type": "number" },
-        "min": { "type": "number" },
-        "max": { "type": "number" },
-        "higherIsBetter": { "type": "boolean" },
-        "dailyDrift": { "type": "number", "minimum": -100, "maximum": 100 }
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "label": {
+          "$ref": "#/$defs/shortText"
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "initial": {
+          "type": "number"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "higherIsBetter": {
+          "type": "boolean"
+        },
+        "dailyDrift": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100
+        }
       }
     },
     "milestone": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "label", "day"],
+      "required": [
+        "id",
+        "label",
+        "day"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/slug" },
-        "label": { "$ref": "#/$defs/shortText" },
-        "day": { "type": "integer", "minimum": 1, "maximum": 365 }
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "label": {
+          "$ref": "#/$defs/shortText"
+        },
+        "day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        }
       }
     },
     "event": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "day", "title", "description"],
+      "required": [
+        "id",
+        "day",
+        "title",
+        "description"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/slug" },
-        "day": { "type": "integer", "minimum": 1, "maximum": 365 },
-        "title": { "$ref": "#/$defs/shortText" },
-        "description": { "$ref": "#/$defs/longText" },
-        "effects": { "$ref": "#/$defs/effects" },
-        "bottleneck": { "$ref": "#/$defs/shortText" },
-        "decisionId": { "$ref": "#/$defs/slug" }
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "title": {
+          "$ref": "#/$defs/shortText"
+        },
+        "description": {
+          "$ref": "#/$defs/longText"
+        },
+        "effects": {
+          "$ref": "#/$defs/effects"
+        },
+        "bottleneck": {
+          "$ref": "#/$defs/shortText"
+        },
+        "decisionId": {
+          "$ref": "#/$defs/slug"
+        },
+        "risk": {
+          "$ref": "#/$defs/slug"
+        },
+        "impacts": {
+          "$ref": "#/$defs/impacts"
+        }
       }
     },
     "decision": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "prompt", "options"],
+      "required": [
+        "id",
+        "prompt",
+        "options"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/slug" },
-        "prompt": { "$ref": "#/$defs/longText" },
-        "options": { "type": "array", "minItems": 2, "maxItems": 5, "items": { "$ref": "#/$defs/option" } }
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "prompt": {
+          "$ref": "#/$defs/longText"
+        },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        }
       }
     },
     "option": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "label", "tradeoff", "effects"],
+      "required": [
+        "id",
+        "label",
+        "tradeoff",
+        "effects"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/slug" },
-        "label": { "$ref": "#/$defs/shortText" },
-        "tradeoff": { "$ref": "#/$defs/longText" },
-        "effects": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/effect" } },
-        "resolves": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/slug" } }
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "label": {
+          "$ref": "#/$defs/shortText"
+        },
+        "tradeoff": {
+          "$ref": "#/$defs/longText"
+        },
+        "effects": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/effect"
+          }
+        },
+        "resolves": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/slug"
+          }
+        },
+        "impacts": {
+          "$ref": "#/$defs/impacts"
+        }
+      }
+    },
+    "money": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000000
+    },
+    "signedMoney": {
+      "type": "number",
+      "minimum": -100000000,
+      "maximum": 100000000
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "budget",
+        "qualityTarget",
+        "team",
+        "tasks"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "software",
+            "hardware",
+            "infrastructure",
+            "other"
+          ]
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "budget": {
+          "$ref": "#/$defs/money"
+        },
+        "qualityTarget": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "team": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": {
+            "$ref": "#/$defs/member"
+          }
+        },
+        "resources": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/resource"
+          }
+        },
+        "tasks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 60,
+          "items": {
+            "$ref": "#/$defs/task"
+          }
+        },
+        "risks": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "$ref": "#/$defs/risk"
+          }
+        }
+      }
+    },
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "role",
+        "dailyCost"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "name": {
+          "$ref": "#/$defs/shortText"
+        },
+        "role": {
+          "$ref": "#/$defs/shortText"
+        },
+        "dailyCost": {
+          "$ref": "#/$defs/money"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        }
+      }
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "quantity"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "label": {
+          "$ref": "#/$defs/shortText"
+        },
+        "kind": {
+          "enum": [
+            "equipment",
+            "material"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      }
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "effortDays",
+        "assignee"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "title": {
+          "$ref": "#/$defs/shortText"
+        },
+        "effortDays": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 365
+        },
+        "assignee": {
+          "$ref": "#/$defs/slug"
+        },
+        "dependsOn": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/slug"
+          }
+        },
+        "needs": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "resource",
+              "quantity"
+            ],
+            "properties": {
+              "resource": {
+                "$ref": "#/$defs/slug"
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              }
+            }
+          }
+        }
+      }
+    },
+    "risk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "category",
+        "likelihood",
+        "impact",
+        "mitigation"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "title": {
+          "$ref": "#/$defs/shortText"
+        },
+        "category": {
+          "enum": [
+            "supplier",
+            "technical",
+            "budget",
+            "staff",
+            "regulatory",
+            "scope",
+            "quality",
+            "other"
+          ]
+        },
+        "likelihood": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "impact": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "mitigation": {
+          "$ref": "#/$defs/longText"
+        }
+      }
+    },
+    "impacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "cost": {
+          "$ref": "#/$defs/signedMoney"
+        },
+        "budgetChange": {
+          "$ref": "#/$defs/signedMoney"
+        },
+        "delays": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "task",
+              "days"
+            ],
+            "properties": {
+              "task": {
+                "$ref": "#/$defs/slug"
+              },
+              "days": {
+                "type": "number",
+                "minimum": -60,
+                "maximum": 60
+              }
+            }
+          }
+        },
+        "absences": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "member",
+              "days"
+            ],
+            "properties": {
+              "member": {
+                "$ref": "#/$defs/slug"
+              },
+              "days": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 60
+              }
+            }
+          }
+        },
+        "resources": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "resource",
+              "delta"
+            ],
+            "properties": {
+              "resource": {
+                "$ref": "#/$defs/slug"
+              },
+              "delta": {
+                "type": "integer",
+                "minimum": -100000,
+                "maximum": 100000
+              }
+            }
+          }
+        },
+        "addStaff": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "role",
+              "dailyCost",
+              "days"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/shortText"
+              },
+              "role": {
+                "$ref": "#/$defs/shortText"
+              },
+              "dailyCost": {
+                "$ref": "#/$defs/money"
+              },
+              "days": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 60
+              }
+            }
+          }
+        }
       }
     }
   }
