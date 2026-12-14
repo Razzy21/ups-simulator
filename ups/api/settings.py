@@ -24,7 +24,8 @@ def _list(name: str) -> Tuple[str, ...]:
 class Settings:
     scenarios_dir: Path = ROOT / "scenarios"
     client_dir: Path = ROOT / "client"
-    run_ttl_minutes: int = 120          # a run is deleted after this long without activity
+    db_path: str = ":memory:"           # SQLite file; ":memory:" keeps nothing after a restart
+    run_ttl_minutes: int = 10080        # a run is deleted after this long without activity (7 days)
     max_runs: int = 500                 # oldest-idle runs are evicted beyond this
     rate_limit_per_minute: int = 120    # per client address; 0 disables
     access_token: Optional[str] = None  # if set, /api/* requires header X-Access-Token
@@ -41,7 +42,8 @@ class Settings:
             log_level=(os.environ.get("UPS_LOG_LEVEL") or "INFO").upper(),
             host=os.environ.get("UPS_HOST") or "127.0.0.1",
             port=_int("UPS_PORT", 8000),
-            run_ttl_minutes=_int("UPS_RUN_TTL_MINUTES", 120),
+            db_path=os.environ.get("UPS_DB_PATH") or str(ROOT / "data" / "ups.sqlite3"),
+            run_ttl_minutes=_int("UPS_RUN_TTL_MINUTES", 10080),
             max_runs=_int("UPS_MAX_RUNS", 500),
             rate_limit_per_minute=_int("UPS_RATE_LIMIT_PER_MINUTE", 120),
             access_token=os.environ.get("UPS_ACCESS_TOKEN") or None,

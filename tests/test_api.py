@@ -38,7 +38,7 @@ def test_scenarios_listed_without_spoilers(client):
 
 def test_meta_has_disclaimer_and_retention(client):
     m = client.get("/api/meta").json()
-    assert "not a forecast" in m["disclaimer"] and m["retention"]["runExpiresAfterMinutes"] == 120
+    assert "not a forecast" in m["disclaimer"] and m["retention"]["runExpiresAfterMinutes"] == 10080
 
 
 def test_one_scenario_runs_end_to_end(client):

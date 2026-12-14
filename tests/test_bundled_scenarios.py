@@ -28,7 +28,11 @@ def test_scenario_plays_to_completion(sid):
     sc = SCENARIOS[sid]
     for pick in (0, -1):
         sim = play(sc, pick)
-        assert sim.day == sc.duration_days
+        assert sim.day >= sc.duration_days          # a late project runs past its deadline
+        if sc.project:
+            assert sim.project.finished and sim.day == max(sc.duration_days, sim.project.finish_day)
+        else:
+            assert sim.day == sc.duration_days
         assert sim.decisions_made == len(sc.decisions)
         assert all(sc.measure(m).min <= v <= sc.measure(m).max for m, v in sim.values.items())
 

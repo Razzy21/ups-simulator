@@ -10,6 +10,7 @@ Review of the implemented code against the charter's exclusion of executable sce
 - Files are capped at 256 KB; `NaN`/`Infinity` and duplicate JSON keys are rejected.
 
 ## Input validation
+- All database queries use parameters (`?`), never string building with user input.
 - Every request body is a strict Pydantic model (`extra="forbid"`, ranges, id patterns). Run ids must be 32 hex characters; scenario and option ids must match the slug pattern.
 - Bodies over 10 KB are rejected when `Content-Length` says so. A reverse proxy should also enforce a body limit for chunked requests.
 - Errors never leak stack traces: unexpected exceptions return a generic 500.
@@ -25,7 +26,9 @@ Review of the implemented code against the charter's exclusion of executable sce
 - Optional shared token: set `UPS_ACCESS_TOKEN` and every `/api/*` call except `/api/health` needs the `X-Access-Token` header (compared in constant time). It is a gate for a private demo, not user accounts.
 
 ## Known limits (decide as a team)
-- Run state lives in one process's memory, so multiple server workers would each have their own runs. Run a single worker or add shared storage.
+- Runs are saved in SQLite, but live runs are cached in one process's memory. Run a single worker; several workers would each have a stale cache.
+- Saved projects are shared by everyone who can reach the server (anyone can list or delete them). Use `UPS_ACCESS_TOKEN` for anything beyond a classroom demo.
+- The SQLite file is not encrypted. It holds no personal data, but protect it like any server file.
 - No HTTPS in the app itself; terminate TLS at the host or proxy.
 - Run ids act as secrets: anyone who has one can read or change that run.
 

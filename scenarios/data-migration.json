@@ -10,8 +10,231 @@
     "The migration tool is supplied by the new platform vendor and cannot be modified.",
     "Measures are health scores from 0 (critical) to 100 (excellent), not literal percentages.",
     "Effects of decisions are simplified training models, not statistical forecasts.",
-    "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it."
+    "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
+    "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
+    "Low morale slows the team down: productivity falls as the morale measure drops.",
+    "Budget EUR 76,000 for a team of six. Quality target 75."
   ],
+  "project": {
+    "type": "software",
+    "currency": "EUR",
+    "budget": 76000,
+    "qualityTarget": 75,
+    "team": [
+      {
+        "id": "lead",
+        "name": "Priya (migration lead)",
+        "role": "Management",
+        "dailyCost": 500
+      },
+      {
+        "id": "analyst",
+        "name": "Jonas (data analyst)",
+        "role": "Analyst",
+        "dailyCost": 420
+      },
+      {
+        "id": "eng-1",
+        "name": "Lena (data engineer)",
+        "role": "Data engineer",
+        "dailyCost": 460
+      },
+      {
+        "id": "eng-2",
+        "name": "Sam (data engineer)",
+        "role": "Data engineer",
+        "dailyCost": 460
+      },
+      {
+        "id": "dba",
+        "name": "Marco (DBA)",
+        "role": "Database admin",
+        "dailyCost": 520
+      },
+      {
+        "id": "tester",
+        "name": "Yuki (tester)",
+        "role": "QA",
+        "dailyCost": 360
+      }
+    ],
+    "resources": [
+      {
+        "id": "servers",
+        "label": "Migration servers",
+        "kind": "equipment",
+        "unit": "servers",
+        "quantity": 2
+      }
+    ],
+    "tasks": [
+      {
+        "id": "inventory",
+        "title": "Inventory the source tables",
+        "effortDays": 2,
+        "assignee": "analyst"
+      },
+      {
+        "id": "env",
+        "title": "Prepare target environment",
+        "effortDays": 4,
+        "assignee": "dba"
+      },
+      {
+        "id": "mapping",
+        "title": "Field mapping",
+        "effortDays": 4,
+        "assignee": "analyst",
+        "dependsOn": [
+          "inventory"
+        ]
+      },
+      {
+        "id": "scripts",
+        "title": "Migration scripts",
+        "effortDays": 6,
+        "assignee": "eng-1",
+        "dependsOn": [
+          "inventory"
+        ]
+      },
+      {
+        "id": "rollback-plan",
+        "title": "Rollback plan",
+        "effortDays": 3,
+        "assignee": "dba",
+        "dependsOn": [
+          "env"
+        ]
+      },
+      {
+        "id": "dry-run",
+        "title": "Dry run",
+        "effortDays": 3,
+        "assignee": "eng-2",
+        "dependsOn": [
+          "mapping",
+          "scripts",
+          "env"
+        ],
+        "needs": [
+          {
+            "resource": "servers",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "cleansing",
+        "title": "Data cleansing",
+        "effortDays": 4,
+        "assignee": "analyst",
+        "dependsOn": [
+          "mapping"
+        ]
+      },
+      {
+        "id": "full-load",
+        "title": "Full data load",
+        "effortDays": 3,
+        "assignee": "eng-2",
+        "dependsOn": [
+          "dry-run",
+          "cleansing"
+        ],
+        "needs": [
+          {
+            "resource": "servers",
+            "quantity": 2
+          }
+        ]
+      },
+      {
+        "id": "validation",
+        "title": "Validate migrated data",
+        "effortDays": 2,
+        "assignee": "tester",
+        "dependsOn": [
+          "full-load"
+        ]
+      },
+      {
+        "id": "rehearsal",
+        "title": "Cutover rehearsal",
+        "effortDays": 2,
+        "assignee": "dba",
+        "dependsOn": [
+          "validation",
+          "rollback-plan"
+        ],
+        "needs": [
+          {
+            "resource": "servers",
+            "quantity": 2
+          }
+        ]
+      },
+      {
+        "id": "cutover",
+        "title": "Cutover",
+        "effortDays": 1,
+        "assignee": "lead",
+        "dependsOn": [
+          "rehearsal"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "id": "unknown-sources",
+        "title": "Undocumented data sources",
+        "category": "scope",
+        "likelihood": 4,
+        "impact": 3,
+        "mitigation": "Run automated schema discovery on every source system before mapping starts."
+      },
+      {
+        "id": "throughput",
+        "title": "Vendor tool throughput limits",
+        "category": "supplier",
+        "likelihood": 3,
+        "impact": 3,
+        "mitigation": "Load-test the vendor tool in week one and agree a throughput SLA in the contract."
+      },
+      {
+        "id": "data-quality",
+        "title": "Poor source data quality",
+        "category": "quality",
+        "likelihood": 4,
+        "impact": 3,
+        "mitigation": "Profile the data early and agree with the business who decides on duplicates."
+      },
+      {
+        "id": "key-person",
+        "title": "DBA leaves or is unavailable",
+        "category": "staff",
+        "likelihood": 2,
+        "impact": 4,
+        "mitigation": "Document the environment and pair a second person with the DBA on critical tasks."
+      },
+      {
+        "id": "rollback-gap",
+        "title": "No tested rollback",
+        "category": "technical",
+        "likelihood": 2,
+        "impact": 5,
+        "mitigation": "Write and test the rollback before the first full load, not after."
+      },
+      {
+        "id": "gdpr",
+        "title": "Data protection review blocks cutover",
+        "category": "regulatory",
+        "likelihood": 2,
+        "impact": 4,
+        "mitigation": "Book the data protection review early and share the field mapping with the DPO."
+      }
+    ]
+  },
   "measures": [
     {
       "id": "schedule",
@@ -93,7 +316,20 @@
         }
       ],
       "bottleneck": "Unknown data sources",
-      "decisionId": "discovery-decision"
+      "decisionId": "discovery-decision",
+      "impacts": {
+        "delays": [
+          {
+            "task": "inventory",
+            "days": 1
+          },
+          {
+            "task": "mapping",
+            "days": 2
+          }
+        ]
+      },
+      "risk": "unknown-sources"
     },
     {
       "id": "slow-loads",
@@ -107,7 +343,20 @@
         }
       ],
       "bottleneck": "Slow load speed",
-      "decisionId": "throughput-decision"
+      "decisionId": "throughput-decision",
+      "impacts": {
+        "delays": [
+          {
+            "task": "dry-run",
+            "days": 1
+          },
+          {
+            "task": "full-load",
+            "days": 2
+          }
+        ]
+      },
+      "risk": "throughput"
     },
     {
       "id": "duplicates",
@@ -120,7 +369,16 @@
           "delta": -6
         }
       ],
-      "decisionId": "dedupe-decision"
+      "decisionId": "dedupe-decision",
+      "impacts": {
+        "delays": [
+          {
+            "task": "cleansing",
+            "days": 3
+          }
+        ]
+      },
+      "risk": "data-quality"
     },
     {
       "id": "dry-run-ok",
@@ -150,7 +408,16 @@
         }
       ],
       "bottleneck": "Single point of failure: DBA",
-      "decisionId": "retention-decision"
+      "decisionId": "retention-decision",
+      "impacts": {
+        "absences": [
+          {
+            "member": "dba",
+            "days": 3
+          }
+        ]
+      },
+      "risk": "key-person"
     },
     {
       "id": "no-rollback",
@@ -167,7 +434,16 @@
           "delta": -3
         }
       ],
-      "decisionId": "rollback-decision"
+      "decisionId": "rollback-decision",
+      "impacts": {
+        "delays": [
+          {
+            "task": "rollback-plan",
+            "days": 2
+          }
+        ]
+      },
+      "risk": "rollback-gap"
     }
   ],
   "decisions": [
@@ -191,7 +467,19 @@
           ],
           "resolves": [
             "unknown-tables"
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "mapping",
+                "days": 2
+              },
+              {
+                "task": "cleansing",
+                "days": -1
+              }
+            ]
+          }
         },
         {
           "id": "sample-and-go",
@@ -206,7 +494,15 @@
               "measure": "quality",
               "delta": -3
             }
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "cleansing",
+                "days": 2
+              }
+            ]
+          }
         },
         {
           "id": "vendor-workshop",
@@ -228,7 +524,20 @@
           ],
           "resolves": [
             "unknown-tables"
-          ]
+          ],
+          "impacts": {
+            "cost": 4000,
+            "delays": [
+              {
+                "task": "inventory",
+                "days": -1
+              },
+              {
+                "task": "mapping",
+                "days": -1
+              }
+            ]
+          }
         }
       ]
     },
@@ -256,7 +565,19 @@
           ],
           "resolves": [
             "slow-loads"
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "full-load",
+                "days": -2
+              },
+              {
+                "task": "validation",
+                "days": 1
+              }
+            ]
+          }
         },
         {
           "id": "buy-capacity",
@@ -274,7 +595,22 @@
           ],
           "resolves": [
             "slow-loads"
-          ]
+          ],
+          "impacts": {
+            "cost": 3500,
+            "resources": [
+              {
+                "resource": "servers",
+                "delta": 1
+              }
+            ],
+            "delays": [
+              {
+                "task": "full-load",
+                "days": -3
+              }
+            ]
+          }
         },
         {
           "id": "overnight",
@@ -289,7 +625,15 @@
               "measure": "morale",
               "delta": -4
             }
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "full-load",
+                "days": -1
+              }
+            ]
+          }
         }
       ]
     },
@@ -314,7 +658,19 @@
               "measure": "morale",
               "delta": -1
             }
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "cleansing",
+                "days": 1
+              },
+              {
+                "task": "validation",
+                "days": -1
+              }
+            ]
+          }
         },
         {
           "id": "migrate-and-flag",
@@ -329,7 +685,19 @@
               "measure": "schedule",
               "delta": -1
             }
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "cleansing",
+                "days": -2
+              },
+              {
+                "task": "validation",
+                "days": 2
+              }
+            ]
+          }
         },
         {
           "id": "automate",
@@ -348,7 +716,16 @@
               "measure": "budget",
               "delta": -2
             }
-          ]
+          ],
+          "impacts": {
+            "cost": 600,
+            "delays": [
+              {
+                "task": "cleansing",
+                "days": -2
+              }
+            ]
+          }
         }
       ]
     },
@@ -372,7 +749,10 @@
           ],
           "resolves": [
             "dba-offer"
-          ]
+          ],
+          "impacts": {
+            "cost": 5000
+          }
         },
         {
           "id": "knowledge-transfer",
@@ -394,7 +774,15 @@
           ],
           "resolves": [
             "dba-offer"
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "rehearsal",
+                "days": 1
+              }
+            ]
+          }
         },
         {
           "id": "assume-fine",
@@ -409,7 +797,15 @@
               "measure": "quality",
               "delta": -2
             }
-          ]
+          ],
+          "impacts": {
+            "absences": [
+              {
+                "member": "dba",
+                "days": 4
+              }
+            ]
+          }
         }
       ]
     },
@@ -449,7 +845,15 @@
               "measure": "morale",
               "delta": -2
             }
-          ]
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "rollback-plan",
+                "days": -2
+              }
+            ]
+          }
         },
         {
           "id": "extend-window",
@@ -468,7 +872,18 @@
               "measure": "schedule",
               "delta": -1
             }
-          ]
+          ],
+          "impacts": {
+            "cost": 3000,
+            "addStaff": [
+              {
+                "name": "Vendor DBA",
+                "role": "Database admin",
+                "dailyCost": 650,
+                "days": 3
+              }
+            ]
+          }
         }
       ]
     }

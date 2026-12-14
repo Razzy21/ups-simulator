@@ -48,3 +48,7 @@ class InvalidAdvanceError(UPSError):
 
 class RunCompleteError(UPSError):
     code = "run_complete"
+
+
+class InvalidSettingsError(UPSError):
+    code = "invalid_settings"
