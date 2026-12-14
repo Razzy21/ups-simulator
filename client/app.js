@@ -467,38 +467,56 @@ function adviceView(a) {
 }
 
 // ---------- screens ----------
+const TYPE_LABEL = { software: "Software", hardware: "Hardware", infrastructure: "Infrastructure", other: "Other" };
 function pickerScreen() {
+  const toScenarios = () => { const el = document.getElementById("scenarios"); if (el) el.scrollIntoView({ behavior: "smooth" }); };
   return h("div", null,
-    app.myRuns.length ? h("div", { class: "card" }, h("h2", null, "Continue a run"),
+    h("section", { class: "hero" },
+      h("div", { class: "kicker" }, "Universal Project Simulator"),
+      h("h2", null, "Run any project ", h("span", { class: "grad" }, "before it runs you.")),
+      h("p", null, "Pick a ready-made scenario or bring your own project. Move time forward, handle surprises, make decisions, and see how they change the schedule, budget, quality and team."),
+      h("div", { class: "row" },
+        h("button", { class: "big-btn", onclick: toScenarios }, "Play a scenario"),
+        h("button", { class: "secondary big-btn", onclick: newScenario }, "Bring your own project"),
+        h("button", { class: "ghost", onclick: importScenario }, "Import a JSON file")),
+      h("div", { class: "steps" },
+        [["1", "Choose a project", "A ready-made scenario, or build your own in 7 steps."],
+         ["2", "Move time, make decisions", "Events happen. Compare the options, then choose."],
+         ["3", "See the outcome", "On time? Within budget? The advisor explains why."]].map(([n, t, d]) =>
+          h("div", { class: "step" }, h("span", { class: "num" }, n), h("div", null, h("strong", null, t), h("span", null, d)))))),
+    app.myRuns.length ? h("div", { class: "card" }, h("h2", null, "Continue where you left off"),
       h("ul", { class: "plain" }, app.myRuns.map((r) => h("li", { class: "row" },
-        h("span", { class: "grow" }, h("strong", null, r.title), h("span", { class: "muted" }, `  Day ${r.day} · ${r.status === "complete" ? "finished" : "in progress"} · health ${r.score}`)),
-        h("button", { class: "secondary", onclick: () => resume(r.runId) }, r.status === "complete" ? "View" : "Continue"))))) : null,
-    app.projects.length ? h("div", { class: "card" }, h("h2", null, "Saved projects"),
+        h("span", { class: "grow" }, h("strong", null, r.title), " ",
+          h("span", { class: "badge " + (r.status === "complete" ? "ok" : "") }, r.status === "complete" ? "finished" : "day " + r.day),
+          h("span", { class: "muted small" }, `  health ${r.score}/100`)),
+        h("button", { class: r.status === "complete" ? "secondary" : "", onclick: () => resume(r.runId) }, r.status === "complete" ? "View report" : "Continue"))))) : null,
+    app.projects.length ? h("div", { class: "card" }, h("h2", null, "Saved project settings"),
       h("ul", { class: "plain" }, app.projects.map((p) => h("li", { class: "row" },
-        h("span", { class: "grow" }, h("strong", null, p.name), h("span", { class: "muted" },
+        h("span", { class: "grow" }, h("strong", null, p.name), h("span", { class: "muted small" },
           `  ${p.scenarioTitle || p.scenarioId}` + (p.settings.budget ? ` · ${money(p.settings.budget, "EUR")}` : "") +
           (p.settings.deadlineDays ? ` · ${p.settings.deadlineDays} days` : "") + ` · ${p.settings.complexity || "medium"} complexity`)),
         h("button", { onclick: () => startProject(p.projectId) }, "Start"),
-        h("button", { class: "danger", onclick: () => deleteProject(p.projectId) }, "Delete"))))) : null,
-    h("div", { class: "card byop" },
-      h("h2", null, "Bring your own project"),
-      h("p", null, "Enter your own project: team, tasks, budget, deadline, risks, and the events and decisions you want to test. UPS simulates it, or creates realistic surprises from your risks."),
-      h("div", { class: "row" },
-        h("button", { onclick: newScenario }, "Create your own project"),
-        h("button", { class: "secondary", onclick: importScenario }, "Import a JSON file"))),
-    h("h2", null, "Choose a scenario"),
+        h("button", { class: "danger small-btn", onclick: () => deleteProject(p.projectId) }, "Delete"))))) : null,
+    h("div", { class: "section-head", id: "scenarios" },
+      h("h2", null, "Scenarios"),
+      h("p", null, `${app.scenarios.length} projects ready to simulate`)),
     h("div", { class: "grid two" }, app.scenarios.map((s) => h("div", { class: "card scenario" },
-      h("h2", null, s.title, s.custom ? h("span", { class: "badge tiny" }, "custom") : null), h("p", null, s.description),
-      h("p", { class: "muted" }, s.durationDays + " days" + (s.budget ? ` · ${money(s.budget, "EUR")} · team of ${s.teamSize}` : "")),
-      h("div", { class: "row" },
-        h("button", { onclick: () => start(s.id) }, "Quick start"),
-        s.budget ? h("button", { class: "secondary", onclick: () => customise(s.id) }, "Adjust settings") : null),
-      h("div", { class: "row" },
-        s.custom ? h("button", { class: "secondary small-btn", onclick: () => editScenario(s.id) }, "Edit") : null,
-        h("button", { class: "secondary small-btn", onclick: () => templateScenario(s.id) }, "Use as template"),
-        h("button", { class: "secondary small-btn", onclick: () => exportScenario(s.id) }, "Download JSON"),
-        s.custom ? h("button", { class: "danger small-btn", onclick: () => deleteScenario(s.id, s.title) }, "Delete") : null),
-      h("details", null, h("summary", { onclick: () => loadAssumptions(s.id) }, "Show assumptions"),
+      h("span", { class: "typechip " + (s.projectType || "other") }, (s.custom ? "Custom · " : "") + (TYPE_LABEL[s.projectType] || "Scenario")),
+      h("h2", null, s.title), h("p", null, s.description),
+      h("div", { class: "facts" },
+        h("span", { class: "fact" }, s.durationDays + " days"),
+        s.budget ? h("span", { class: "fact" }, money(s.budget, "EUR")) : null,
+        s.teamSize ? h("span", { class: "fact" }, "team of " + s.teamSize) : null),
+      h("div", { class: "card-actions" },
+        h("button", { onclick: () => start(s.id) }, "Play"),
+        s.budget ? h("button", { class: "secondary", onclick: () => customise(s.id) }, "Adjust settings") : null,
+        h("details", { class: "more" }, h("summary", null, "More"),
+          h("div", { class: "more-menu" },
+            s.custom ? h("button", { class: "ghost", onclick: () => editScenario(s.id) }, "Edit this project") : null,
+            h("button", { class: "ghost", onclick: () => templateScenario(s.id) }, "Use as a template"),
+            h("button", { class: "ghost", onclick: () => exportScenario(s.id) }, "Download JSON"),
+            s.custom ? h("button", { class: "ghost danger", onclick: () => deleteScenario(s.id, s.title) }, "Delete") : null))),
+      h("details", null, h("summary", { onclick: () => loadAssumptions(s.id) }, "Assumptions"),
         h("ul", { id: "as-" + s.id }, h("li", { class: "muted" }, "Open to load..")))))));
 }
 async function loadAssumptions(id) {
@@ -547,10 +565,40 @@ function setupScreen() {
         h("span", { class: "muted" }, `  likelihood ${r.likelihood}/5, impact ${r.impact}/5 — ${r.mitigation}`))))));
 }
 
+function guideBanner(r) {
+  const pd = r.pendingDecision, p = r.project;
+  const f = p && p.forecast;
+  const next = h("button", { onclick: () => advance({ untilNextEvent: true }) }, "Next event ▸");
+  let cls = "guide", icon, title, sub, actions;
+  if (pd) {
+    cls += " alert"; icon = "⚡"; title = "Decision needed: " + pd.eventTitle;
+    sub = "Time is paused. Read the options below" + (p ? ", click Compare strategies to see each forecast," : "") + " then click Choose this.";
+    actions = [h("button", { onclick: () => { const el = document.querySelector(".card.decision"); if (el) el.scrollIntoView({ behavior: "smooth" }); } }, "Go to decision")];
+  } else if (r.status === "complete") {
+    cls += " done"; icon = "🏁"; title = "Project finished on day " + r.day;
+    sub = "See the final evaluation and what could have been done better.";
+    actions = [h("button", { onclick: () => act(afterChange) }, "View final report")];
+  } else if (r.day === 0) {
+    icon = "▶"; title = "Your project is ready. The clock is stopped on day 0.";
+    sub = "Click Next event to start: time runs until something happens and you have to react.";
+    actions = [next];
+  } else if (f && f.chances.success < 40) {
+    cls += " alert"; icon = "⚠"; title = `Day ${r.day}: only ${f.chances.success}% chance of full success`;
+    sub = "Open the Advisor tab for what to do differently, then keep going.";
+    actions = [h("button", { class: "secondary", onclick: () => setTab("advisor") }, "Ask the advisor"), next];
+  } else {
+    icon = "⏱"; title = `Day ${r.day}: keep going`;
+    sub = f ? `Forecast: finish on day ${f.finishDay} (deadline ${f.deadlineDay}), ${f.chances.success}% chance of full success.` : "Next event jumps to the next surprise.";
+    actions = [next];
+  }
+  return h("div", { class: cls, role: "status" }, h("span", { class: "gicon", "aria-hidden": "true" }, icon),
+    h("div", { class: "gtext" }, h("div", { class: "gtitle" }, title), h("div", { class: "gsub" }, sub)), ...actions);
+}
+
 function dashboardScreen() {
   const r = app.run, pd = r.pendingDecision, blocked = r.status !== "running", p = r.project;
-  const tabs = p ? [["overview", "Overview"], ["tasks", "Tasks"], ["team", "Team & resources"], ["budget", "Budget & KPIs"], ["risks", "Risks"], ["advisor", "Advisor"]]
-                 : [["overview", "Overview"], ["advisor", "Advisor"]];
+  const tabs = p ? [["overview", "◉ Overview"], ["tasks", "☰ Tasks"], ["team", "👥 Team & resources"], ["budget", "€ Budget & KPIs"], ["risks", "⚠ Risks"], ["advisor", "✦ Advisor"]]
+                 : [["overview", "◉ Overview"], ["advisor", "✦ Advisor"]];
   let body;
   if (app.tab === "tasks" && p) body = tasksTab(p);
   else if (app.tab === "team" && p) body = teamTab(p);
@@ -562,13 +610,15 @@ function dashboardScreen() {
   return h("div", null,
     h("div", { class: "bar" },
       h("h2", { class: "grow" }, p ? p.name : r.title),
-      h("span", { class: "badge" }, p ? `Day ${r.day} · deadline ${p.settings.deadlineDays}` : `Day ${r.day} / ${r.durationDays}`),
-      h("button", { disabled: blocked, onclick: () => advance({ days: 1 }) }, "Advance 1 day"),
-      h("button", { disabled: blocked, onclick: () => advance({ days: 7 }) }, "Advance 7 days"),
-      h("button", { class: "secondary", disabled: blocked, onclick: () => advance({ untilNextEvent: true }) }, "Next event"),
-      h("button", { class: "secondary", onclick: showLog }, "Run log"),
-      h("button", { class: "danger", onclick: resetRun }, "Reset"),
-      h("button", { class: "secondary", onclick: backToPicker }, "Exit")),
+      h("span", { class: "badge" }, p ? `Day ${r.day} · deadline day ${p.settings.deadlineDays}` : `Day ${r.day} / ${r.durationDays}`),
+      h("button", { disabled: blocked, onclick: () => advance({ untilNextEvent: true }), title: "Run time until the next event" }, "Next event ▸"),
+      h("button", { class: "secondary", disabled: blocked, onclick: () => advance({ days: 1 }) }, "+1 day"),
+      h("button", { class: "secondary", disabled: blocked, onclick: () => advance({ days: 7 }) }, "+7 days"),
+      h("span", { class: "toolbar-sep" }),
+      h("button", { class: "ghost", onclick: showLog }, "Run log"),
+      h("button", { class: "ghost", onclick: backToPicker }, "Exit"),
+      h("button", { class: "danger small-btn", onclick: resetRun }, "Reset")),
+    guideBanner(r),
     pd ? decisionPanel(pd) : null,
     p ? forecastCard(p) : null,
     h("div", { class: "tabs", role: "tablist" }, tabs.map(([id, label]) =>
@@ -675,6 +725,8 @@ function render() {
 }
 
 async function init() {
+  const logo = document.querySelector(".top h1");
+  if (logo) { logo.title = "Home"; logo.addEventListener("click", () => { if (app.mode !== "builder" || confirm("Leave the builder? Unsaved changes are lost.")) { app.builder = null; backToPicker(); } }); }
   try {
     const [list, meta] = await Promise.all([api("GET", "/scenarios"), api("GET", "/meta")]);
     app.scenarios = list.scenarios;
