@@ -19,7 +19,7 @@ source .venv/bin/activate         # Mac / Linux
 # 2. Install the packages (once)
 pip install -r requirements.txt
 
-# 3. Run the tests (should say "145 passed")
+# 3. Run the tests (should say "151 passed")
 pytest
 
 # 4. Start the app
@@ -115,13 +115,15 @@ docs/              Extra guides (see the list below)
 
 ## Scenarios
 
-There are three, each one a plain JSON file:
+There are five, each one a plain JSON file, covering software, hardware and infrastructure projects:
 
-| Scenario | File | Length |
-|---|---|---|
-| Website redesign | `scenarios/website-redesign.json` | 28 days |
-| Customer data migration | `scenarios/data-migration.json` | 24 days |
-| Mobile app release | `scenarios/mobile-app-release.json` | 21 days |
+| Scenario | Type | File | Length | Budget |
+|---|---|---|---|---|
+| Website redesign | Software | `scenarios/website-redesign.json` | 28 days | EUR 80,000 |
+| Customer data migration | Software | `scenarios/data-migration.json` | 24 days | EUR 76,000 |
+| Mobile app release | Software | `scenarios/mobile-app-release.json` | 21 days | EUR 84,000 |
+| Smart EV battery module | Hardware manufacturing | `scenarios/ev-battery-module.json` | 30 days | EUR 115,000 |
+| New university laboratory | Campus infrastructure | `scenarios/campus-lab-build.json` | 35 days | EUR 150,000 |
 
 ### Add a new one (no code changes)
 
@@ -191,6 +193,6 @@ Run one process only (live runs are cached in its memory): `python -m ups.api.ma
 
 ## Project status
 
-Built: simulation core, project model (tasks, budget, team, resources, risks), forecasts and success probability, strategy comparison, rule-based advisor, custom and saved projects, SQLite storage, API, dashboard, run log, final evaluation, replay and reset, three scenarios, validation and security checks, and 145 automated tests.
+Built: simulation core, project model (tasks, budget, team, resources, risks), forecasts and success probability, strategy comparison, rule-based advisor, custom and saved projects, SQLite storage, API, dashboard, run log, final evaluation, replay and reset, five scenarios (software, hardware and campus infrastructure), validation and security checks, and 151 automated tests.
 
 Still to do: rehearse the demo, test with outside users, choose where to host it, and decide whether access controls are needed.

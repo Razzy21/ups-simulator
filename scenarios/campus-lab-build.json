@@ -1,0 +1,1063 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "campus-lab-build",
+  "title": "New university laboratory before the new term",
+  "description": "Your team is building and fitting out a new teaching laboratory on campus. It must be safe, approved and ready before students arrive in five weeks, with contractors, inspectors and a finance office to keep happy.",
+  "durationDays": 35,
+  "assumptions": [
+    "Team of eight: project manager, site manager, architect, two construction crew leads, electrician, lab equipment specialist and safety officer.",
+    "The first lab classes of term are fixed; the building must pass its safety inspection before then.",
+    "The crane and scaffolding are hired equipment; steel beams and lab benches are delivered materials.",
+    "Measures are health scores from 0 (critical) to 100 (excellent), not literal percentages.",
+    "Effects of decisions are simplified training models, not statistical forecasts.",
+    "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
+    "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
+    "Low morale slows the team down: productivity falls as the morale measure drops.",
+    "Budget EUR 150,000 for a team of eight. Quality target 70."
+  ],
+  "project": {
+    "type": "infrastructure",
+    "currency": "EUR",
+    "budget": 150000,
+    "qualityTarget": 70,
+    "team": [
+      {
+        "id": "pm",
+        "name": "Daniel (project manager)",
+        "role": "Management",
+        "dailyCost": 520
+      },
+      {
+        "id": "site",
+        "name": "Rosa (site manager)",
+        "role": "Construction",
+        "dailyCost": 500
+      },
+      {
+        "id": "architect",
+        "name": "Kwame (architect)",
+        "role": "Design",
+        "dailyCost": 540
+      },
+      {
+        "id": "crew-1",
+        "name": "Piotr (crew lead)",
+        "role": "Construction",
+        "dailyCost": 420
+      },
+      {
+        "id": "crew-2",
+        "name": "Aiko (crew lead)",
+        "role": "Construction",
+        "dailyCost": 420
+      },
+      {
+        "id": "electrician",
+        "name": "Sami (electrician)",
+        "role": "Electrical",
+        "dailyCost": 440
+      },
+      {
+        "id": "specialist",
+        "name": "Ines (lab equipment specialist)",
+        "role": "Lab fit-out",
+        "dailyCost": 460
+      },
+      {
+        "id": "safety",
+        "name": "Tunde (safety officer)",
+        "role": "Safety",
+        "dailyCost": 430
+      }
+    ],
+    "resources": [
+      {
+        "id": "crane",
+        "label": "Crane",
+        "kind": "equipment",
+        "unit": "crane",
+        "quantity": 1
+      },
+      {
+        "id": "scaffold",
+        "label": "Scaffolding",
+        "kind": "equipment",
+        "unit": "sets",
+        "quantity": 2
+      },
+      {
+        "id": "steel",
+        "label": "Steel beams",
+        "kind": "material",
+        "unit": "beams",
+        "quantity": 40
+      },
+      {
+        "id": "benches",
+        "label": "Lab benches",
+        "kind": "material",
+        "unit": "benches",
+        "quantity": 12
+      }
+    ],
+    "tasks": [
+      {
+        "id": "survey",
+        "title": "Site survey",
+        "effortDays": 2,
+        "assignee": "site"
+      },
+      {
+        "id": "design",
+        "title": "Detailed design",
+        "effortDays": 5,
+        "assignee": "architect",
+        "dependsOn": [
+          "survey"
+        ]
+      },
+      {
+        "id": "permits",
+        "title": "Building permit and approvals",
+        "effortDays": 4,
+        "assignee": "pm",
+        "dependsOn": [
+          "design"
+        ]
+      },
+      {
+        "id": "foundations",
+        "title": "Foundations",
+        "effortDays": 4,
+        "assignee": "crew-1",
+        "dependsOn": [
+          "permits"
+        ]
+      },
+      {
+        "id": "structure",
+        "title": "Steel frame and roof",
+        "effortDays": 6,
+        "assignee": "crew-2",
+        "dependsOn": [
+          "foundations"
+        ],
+        "needs": [
+          {
+            "resource": "crane",
+            "quantity": 1
+          },
+          {
+            "resource": "steel",
+            "quantity": 40
+          },
+          {
+            "resource": "scaffold",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "electrical",
+        "title": "Electrical installation",
+        "effortDays": 5,
+        "assignee": "electrician",
+        "dependsOn": [
+          "structure"
+        ],
+        "needs": [
+          {
+            "resource": "scaffold",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "hvac",
+        "title": "Ventilation and fume extraction",
+        "effortDays": 4,
+        "assignee": "site",
+        "dependsOn": [
+          "structure"
+        ],
+        "needs": [
+          {
+            "resource": "scaffold",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "fit-out",
+        "title": "Interior fit-out",
+        "effortDays": 3,
+        "assignee": "crew-1",
+        "dependsOn": [
+          "electrical",
+          "hvac"
+        ],
+        "needs": [
+          {
+            "resource": "benches",
+            "quantity": 12
+          }
+        ]
+      },
+      {
+        "id": "equipment",
+        "title": "Install lab equipment",
+        "effortDays": 3,
+        "assignee": "specialist",
+        "dependsOn": [
+          "fit-out"
+        ]
+      },
+      {
+        "id": "inspection",
+        "title": "Safety inspection",
+        "effortDays": 2,
+        "assignee": "safety",
+        "dependsOn": [
+          "equipment"
+        ]
+      },
+      {
+        "id": "handover",
+        "title": "Handover to the faculty",
+        "effortDays": 1,
+        "assignee": "pm",
+        "dependsOn": [
+          "inspection"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "id": "approvals",
+        "title": "Regulatory approval delays",
+        "category": "regulatory",
+        "likelihood": 4,
+        "impact": 3,
+        "mitigation": "Meet the building-control officer during design and submit the fire strategy early."
+      },
+      {
+        "id": "contractor",
+        "title": "Contractor unavailable",
+        "category": "staff",
+        "likelihood": 3,
+        "impact": 3,
+        "mitigation": "Have a second contractor pre-approved and agree crew dates in writing."
+      },
+      {
+        "id": "steel",
+        "title": "Steel delivery late",
+        "category": "supplier",
+        "likelihood": 3,
+        "impact": 4,
+        "mitigation": "Order long-lead steel at design freeze and confirm the delivery slot weekly."
+      },
+      {
+        "id": "hidden",
+        "title": "Hidden site conditions",
+        "category": "budget",
+        "likelihood": 3,
+        "impact": 4,
+        "mitigation": "Survey for asbestos and buried services before construction and keep a contingency."
+      },
+      {
+        "id": "inspection-fail",
+        "title": "Electrical inspection fails",
+        "category": "quality",
+        "likelihood": 2,
+        "impact": 3,
+        "mitigation": "Run a pre-inspection walk-through with the electrician a week before the official one."
+      },
+      {
+        "id": "budget-cut",
+        "title": "Capital budget cut",
+        "category": "budget",
+        "likelihood": 2,
+        "impact": 4,
+        "mitigation": "Report cost and progress to the finance office monthly, so cuts are negotiated early."
+      },
+      {
+        "id": "weather",
+        "title": "Bad weather stops site work",
+        "category": "other",
+        "likelihood": 2,
+        "impact": 3,
+        "mitigation": "Plan roof work early and keep indoor tasks ready for rainy days."
+      }
+    ]
+  },
+  "measures": [
+    {
+      "id": "schedule",
+      "label": "Schedule",
+      "unit": "pts",
+      "initial": 80,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.3
+    },
+    {
+      "id": "budget",
+      "label": "Budget",
+      "unit": "pts",
+      "initial": 80,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.2
+    },
+    {
+      "id": "quality",
+      "label": "Quality",
+      "unit": "pts",
+      "initial": 70,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": 0
+    },
+    {
+      "id": "morale",
+      "label": "Team morale",
+      "unit": "pts",
+      "initial": 75,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.15
+    }
+  ],
+  "milestones": [
+    {
+      "id": "approvals",
+      "label": "Approvals",
+      "day": 11
+    },
+    {
+      "id": "topped-out",
+      "label": "Topped out",
+      "day": 21
+    },
+    {
+      "id": "fit-out",
+      "label": "Fit-out done",
+      "day": 30
+    },
+    {
+      "id": "handover",
+      "label": "Handover",
+      "day": 35
+    }
+  ],
+  "events": [
+    {
+      "id": "fire-review",
+      "day": 3,
+      "title": "Extra fire-safety review required",
+      "description": "Building control asks for an additional fire-safety review of the lab's fume cupboards before it will approve the design.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -4
+        }
+      ],
+      "bottleneck": "Approval pending",
+      "decisionId": "review-decision",
+      "risk": "approvals",
+      "impacts": {
+        "delays": [
+          {
+            "task": "permits",
+            "days": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "crew-booked",
+      "day": 9,
+      "title": "Subcontractor crew double-booked",
+      "description": "One of your subcontracted crews has been sent to another site for a week.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -3
+        },
+        {
+          "measure": "morale",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Crew capacity",
+      "decisionId": "crew-decision",
+      "risk": "contractor",
+      "impacts": {
+        "absences": [
+          {
+            "member": "crew-2",
+            "days": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "asbestos",
+      "day": 14,
+      "title": "Asbestos found in the old wall",
+      "description": "Demolition uncovers asbestos in an old wall next to the new lab. Work in that area must stop.",
+      "effects": [
+        {
+          "measure": "budget",
+          "delta": -4
+        },
+        {
+          "measure": "morale",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Asbestos area",
+      "decisionId": "asbestos-decision",
+      "risk": "hidden",
+      "impacts": {
+        "cost": 4000,
+        "delays": [
+          {
+            "task": "foundations",
+            "days": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "steel-late",
+      "day": 17,
+      "title": "Steel beams delivery missed",
+      "description": "The steel supplier misses its delivery slot. The frame cannot go up without the beams.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -4
+        }
+      ],
+      "bottleneck": "No steel on site",
+      "decisionId": "steel-decision",
+      "risk": "steel",
+      "impacts": {
+        "resources": [
+          {
+            "resource": "steel",
+            "delta": -40
+          }
+        ]
+      }
+    },
+    {
+      "id": "good-pour",
+      "day": 20,
+      "title": "Foundations pass inspection first time",
+      "description": "The building inspector signs off the foundations with no comments.",
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": 3
+        },
+        {
+          "measure": "morale",
+          "delta": 3
+        }
+      ]
+    },
+    {
+      "id": "electrical-fail",
+      "day": 26,
+      "title": "Electrical pre-inspection fails",
+      "description": "The pre-inspection finds the lab's emergency shut-off circuits wired to the wrong board.",
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -5
+        },
+        {
+          "measure": "schedule",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Electrical rework",
+      "decisionId": "electrical-decision",
+      "risk": "inspection-fail",
+      "impacts": {
+        "delays": [
+          {
+            "task": "electrical",
+            "days": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "budget-cut",
+      "day": 30,
+      "title": "Finance office cuts the budget",
+      "description": "The university's finance office cuts this year's capital spending and wants EUR 12,000 back from your project.",
+      "effects": [
+        {
+          "measure": "budget",
+          "delta": -8
+        },
+        {
+          "measure": "morale",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Budget pressure",
+      "decisionId": "budget-decision",
+      "risk": "budget-cut",
+      "impacts": {
+        "budgetChange": -12000
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "id": "review-decision",
+      "prompt": "Building control wants an extra fire-safety review. What do you do?",
+      "options": [
+        {
+          "id": "fire-consultant",
+          "label": "Hire a fire-safety consultant",
+          "tradeoff": "Speeds up the approval, but costs money.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": 3
+            },
+            {
+              "measure": "budget",
+              "delta": -5
+            }
+          ],
+          "resolves": [
+            "fire-review"
+          ],
+          "impacts": {
+            "cost": 3500,
+            "delays": [
+              {
+                "task": "permits",
+                "days": -2
+              }
+            ]
+          }
+        },
+        {
+          "id": "redesign-cupboards",
+          "label": "Redesign the fume cupboards now",
+          "tradeoff": "Better design, but the architect needs more time.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": 6
+            },
+            {
+              "measure": "schedule",
+              "delta": -3
+            }
+          ],
+          "resolves": [
+            "fire-review"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "design",
+                "days": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "wait-review",
+          "label": "Submit as is and wait",
+          "tradeoff": "No cost, but the review may take a while.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -4
+            },
+            {
+              "measure": "morale",
+              "delta": -1
+            }
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "permits",
+                "days": 2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "crew-decision",
+      "prompt": "A crew is away for a week. How do you cover it?",
+      "options": [
+        {
+          "id": "second-contractor",
+          "label": "Hire a second contractor",
+          "tradeoff": "Keeps the site moving, at a day rate.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": 3
+            },
+            {
+              "measure": "budget",
+              "delta": -5
+            }
+          ],
+          "resolves": [
+            "crew-booked"
+          ],
+          "impacts": {
+            "addStaff": [
+              {
+                "name": "Second contractor crew",
+                "role": "Construction",
+                "dailyCost": 600,
+                "days": 6
+              }
+            ]
+          }
+        },
+        {
+          "id": "overtime-crew",
+          "label": "Ask the other crew to work overtime",
+          "tradeoff": "Cheaper, but tiring for the team.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": 1
+            },
+            {
+              "measure": "morale",
+              "delta": -5
+            },
+            {
+              "measure": "quality",
+              "delta": -2
+            }
+          ],
+          "resolves": [
+            "crew-booked"
+          ],
+          "impacts": {
+            "cost": 1500,
+            "delays": [
+              {
+                "task": "foundations",
+                "days": -1
+              }
+            ]
+          }
+        },
+        {
+          "id": "resequence",
+          "label": "Resequence the work",
+          "tradeoff": "No extra cost, but some tasks slip.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -3
+            },
+            {
+              "measure": "morale",
+              "delta": 1
+            }
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "structure",
+                "days": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "asbestos-decision",
+      "prompt": "Asbestos has been found. How do you deal with it?",
+      "options": [
+        {
+          "id": "specialist-removal",
+          "label": "Bring in a licensed removal firm",
+          "tradeoff": "Safe and quick, but expensive.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -6
+            },
+            {
+              "measure": "schedule",
+              "delta": 2
+            },
+            {
+              "measure": "quality",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "asbestos"
+          ],
+          "impacts": {
+            "cost": 5000,
+            "delays": [
+              {
+                "task": "foundations",
+                "days": -1
+              }
+            ]
+          }
+        },
+        {
+          "id": "encapsulate",
+          "label": "Seal it in place for now",
+          "tradeoff": "Cheaper and quick, but leaves a problem for later.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -6
+            },
+            {
+              "measure": "budget",
+              "delta": -1
+            }
+          ],
+          "resolves": [
+            "asbestos"
+          ],
+          "impacts": {
+            "cost": 1500
+          }
+        },
+        {
+          "id": "request-contingency",
+          "label": "Request contingency funds and wait",
+          "tradeoff": "Protects your budget, but the site waits.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -5
+            },
+            {
+              "measure": "budget",
+              "delta": 3
+            }
+          ],
+          "resolves": [
+            "asbestos"
+          ],
+          "impacts": {
+            "budgetChange": 6000,
+            "delays": [
+              {
+                "task": "foundations",
+                "days": 2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "steel-decision",
+      "prompt": "The steel beams have not arrived. What now?",
+      "options": [
+        {
+          "id": "other-supplier",
+          "label": "Buy from another steel supplier",
+          "tradeoff": "Fastest, but at a higher price.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": 3
+            },
+            {
+              "measure": "budget",
+              "delta": -6
+            }
+          ],
+          "resolves": [
+            "steel-late"
+          ],
+          "impacts": {
+            "cost": 4500,
+            "resources": [
+              {
+                "resource": "steel",
+                "delta": 40
+              }
+            ]
+          }
+        },
+        {
+          "id": "wait-steel",
+          "label": "Wait for the next delivery slot",
+          "tradeoff": "No extra cost, but the frame starts late.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -5
+            },
+            {
+              "measure": "morale",
+              "delta": -1
+            }
+          ],
+          "resolves": [
+            "steel-late"
+          ],
+          "impacts": {
+            "resources": [
+              {
+                "resource": "steel",
+                "delta": 40
+              }
+            ],
+            "delays": [
+              {
+                "task": "structure",
+                "days": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "timber-hybrid",
+          "label": "Switch part of the frame to timber",
+          "tradeoff": "Cheaper and available now, but needs design changes.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -3
+            },
+            {
+              "measure": "budget",
+              "delta": -2
+            },
+            {
+              "measure": "schedule",
+              "delta": 1
+            }
+          ],
+          "resolves": [
+            "steel-late"
+          ],
+          "impacts": {
+            "cost": 2000,
+            "resources": [
+              {
+                "resource": "steel",
+                "delta": 40
+              }
+            ],
+            "delays": [
+              {
+                "task": "structure",
+                "days": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "electrical-decision",
+      "prompt": "The electrical pre-inspection failed. How do you respond?",
+      "options": [
+        {
+          "id": "fix-properly",
+          "label": "Rewire the circuits properly",
+          "tradeoff": "Right first time for the real inspection, but takes longer.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": 7
+            },
+            {
+              "measure": "schedule",
+              "delta": -2
+            }
+          ],
+          "resolves": [
+            "electrical-fail"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "electrical",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "extra-electrician",
+          "label": "Bring in a second electrician",
+          "tradeoff": "Fixes it quickly, at a day rate.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": 2
+            },
+            {
+              "measure": "budget",
+              "delta": -4
+            },
+            {
+              "measure": "quality",
+              "delta": 3
+            }
+          ],
+          "resolves": [
+            "electrical-fail"
+          ],
+          "impacts": {
+            "addStaff": [
+              {
+                "name": "Contract electrician",
+                "role": "Electrical",
+                "dailyCost": 550,
+                "days": 4
+              }
+            ]
+          }
+        },
+        {
+          "id": "patch-it",
+          "label": "Patch it to pass inspection",
+          "tradeoff": "Quick and cheap, but quality and safety suffer.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -8
+            },
+            {
+              "measure": "schedule",
+              "delta": 2
+            },
+            {
+              "measure": "morale",
+              "delta": -2
+            }
+          ],
+          "resolves": [
+            "electrical-fail"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "electrical",
+                "days": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "budget-decision",
+      "prompt": "Finance wants EUR 12,000 back. How do you respond?",
+      "options": [
+        {
+          "id": "cut-equipment",
+          "label": "Buy fewer lab instruments this year",
+          "tradeoff": "Saves money, but the lab opens with less equipment.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -4
+            },
+            {
+              "measure": "budget",
+              "delta": 5
+            }
+          ],
+          "resolves": [
+            "budget-cut"
+          ],
+          "impacts": {
+            "cost": -6000,
+            "delays": [
+              {
+                "task": "equipment",
+                "days": -1
+              }
+            ]
+          }
+        },
+        {
+          "id": "phase-fitout",
+          "label": "Phase part of the fit-out to next term",
+          "tradeoff": "Saves money now, but extends the work.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -4
+            },
+            {
+              "measure": "budget",
+              "delta": 4
+            }
+          ],
+          "resolves": [
+            "budget-cut"
+          ],
+          "impacts": {
+            "budgetChange": 6000,
+            "delays": [
+              {
+                "task": "handover",
+                "days": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "make-the-case",
+          "label": "Make the case to keep the money",
+          "tradeoff": "Might work with good evidence; costs time and goodwill.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": 6
+            },
+            {
+              "measure": "morale",
+              "delta": -1
+            },
+            {
+              "measure": "schedule",
+              "delta": -1
+            }
+          ],
+          "resolves": [
+            "budget-cut"
+          ],
+          "impacts": {
+            "budgetChange": 9000
+          }
+        }
+      ]
+    }
+  ]
+}
