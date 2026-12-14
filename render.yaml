@@ -1,0 +1,14 @@
+# One-click deploy on Render (free plan): New + > Blueprint > pick this repo.
+# Free plan note: the service sleeps after 15 minutes without visitors (about a minute to wake up),
+# and its disk is wiped when it sleeps or redeploys, so saved runs and custom scenarios are lost then.
+# The built-in scenarios always come back, because they are files in the repo.
+services:
+  - type: web
+    name: ups-simulator
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # --proxy-headers so each visitor gets their own rate limit behind Render's proxy
+    startCommand: uvicorn ups.api.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips "*"
+    healthCheckPath: /api/health
+    autoDeploy: true
