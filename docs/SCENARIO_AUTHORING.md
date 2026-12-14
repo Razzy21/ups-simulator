@@ -67,3 +67,10 @@ A delay on a finished task reopens it as rework. Event impacts start that day; o
 ### Balancing tip
 
 After editing numbers, play every combination of choices and count how often the project succeeds. Aim for only the better paths to succeed (roughly 5 to 25% of all paths). `tests/test_bundled_scenarios.py` checks that every file plays to the end and that choices change the result.
+
+
+## Without writing JSON: the builder
+
+Users can make scenarios in the app instead: **Create your own project** on the first screen. The builder writes the same JSON format, checks it with the same rules, and can download it as a file. A downloaded file can be dropped into `scenarios/` to make it a built-in scenario.
+
+**Generate events from my risks** (`ups/core/builder.py`) picks the highest-scoring risks, places one event per risk across the plan, aims it at a task that is running on that day, and adds a decision with three options. The size of each event's delay and cost grows with the risk's impact. The "Variation" number changes the set; the same number always gives the same events.

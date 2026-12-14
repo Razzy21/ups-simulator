@@ -480,13 +480,24 @@ function pickerScreen() {
           (p.settings.deadlineDays ? ` · ${p.settings.deadlineDays} days` : "") + ` · ${p.settings.complexity || "medium"} complexity`)),
         h("button", { onclick: () => startProject(p.projectId) }, "Start"),
         h("button", { class: "danger", onclick: () => deleteProject(p.projectId) }, "Delete"))))) : null,
+    h("div", { class: "card byop" },
+      h("h2", null, "Bring your own project"),
+      h("p", null, "Enter your own project: team, tasks, budget, deadline, risks, and the events and decisions you want to test. UPS simulates it, or creates realistic surprises from your risks."),
+      h("div", { class: "row" },
+        h("button", { onclick: newScenario }, "Create your own project"),
+        h("button", { class: "secondary", onclick: importScenario }, "Import a JSON file"))),
     h("h2", null, "Choose a scenario"),
     h("div", { class: "grid two" }, app.scenarios.map((s) => h("div", { class: "card scenario" },
-      h("h2", null, s.title), h("p", null, s.description),
+      h("h2", null, s.title, s.custom ? h("span", { class: "badge tiny" }, "custom") : null), h("p", null, s.description),
       h("p", { class: "muted" }, s.durationDays + " days" + (s.budget ? ` · ${money(s.budget, "EUR")} · team of ${s.teamSize}` : "")),
       h("div", { class: "row" },
         h("button", { onclick: () => start(s.id) }, "Quick start"),
-        s.budget ? h("button", { class: "secondary", onclick: () => customise(s.id) }, "Create custom project") : null),
+        s.budget ? h("button", { class: "secondary", onclick: () => customise(s.id) }, "Adjust settings") : null),
+      h("div", { class: "row" },
+        s.custom ? h("button", { class: "secondary small-btn", onclick: () => editScenario(s.id) }, "Edit") : null,
+        h("button", { class: "secondary small-btn", onclick: () => templateScenario(s.id) }, "Use as template"),
+        h("button", { class: "secondary small-btn", onclick: () => exportScenario(s.id) }, "Download JSON"),
+        s.custom ? h("button", { class: "danger small-btn", onclick: () => deleteScenario(s.id, s.title) }, "Delete") : null),
       h("details", null, h("summary", { onclick: () => loadAssumptions(s.id) }, "Show assumptions"),
         h("ul", { id: "as-" + s.id }, h("li", { class: "muted" }, "Open to load..")))))));
 }
@@ -653,7 +664,8 @@ function render() {
   const parts = [];
   if (app.error) parts.push(h("div", { class: "error", role: "alert" }, app.error));
   if (app.notice && app.mode === "dashboard") parts.push(h("div", { class: "notice" }, app.notice));
-  if (app.mode === "setup" && app.setup) parts.push(setupScreen());
+  if (app.mode === "builder" && app.builder) parts.push(builderScreen());
+  else if (app.mode === "setup" && app.setup) parts.push(setupScreen());
   else if (app.mode === "picker" || !app.run) parts.push(pickerScreen());
   else if (app.mode === "dashboard") parts.push(dashboardScreen());
   else if (app.mode === "log") parts.push(logScreen());

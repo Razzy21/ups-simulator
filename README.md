@@ -19,7 +19,7 @@ source .venv/bin/activate         # Mac / Linux
 # 2. Install the packages (once)
 pip install -r requirements.txt
 
-# 3. Run the tests (should say "151 passed")
+# 3. Run the tests (should say "188 passed")
 pytest
 
 # 4. Start the app
@@ -32,7 +32,7 @@ Each time you come back, you only need to activate the environment and run step 
 
 ## How to use it
 
-1. Choose a scenario and click **Quick start**, or **Create custom project** to set your own name, budget, deadline, quality target, team size and complexity. **Save project and start** keeps those settings for next time.
+1. Choose a scenario and click **Quick start** (or bring your own: see "Bring your own project" below), or **Adjust settings** to set your own name, budget, deadline, quality target, team size and complexity. **Save project and start** keeps those settings for next time.
 2. Click **Next event** (or advance 1 or 7 days).
 3. When a decision appears, read the options. Click **Compare strategies** to see the forecast after each option (finish day, final cost, quality, chance of success), then click **Choose this**.
 4. Use the tabs to follow the project: **Tasks** (progress, dependencies, critical path), **Team & resources** (who is overloaded or away, equipment shortages), **Budget & KPIs** (planned vs actual spend, SPI, CPI), **Risks** (the risk register) and **Advisor** (recommendations).
@@ -95,6 +95,7 @@ ups/core/
   engine.py        The simulation: time, events, decisions, measures, forecasts, history, replay
   project.py       The project model: tasks, team, budget, resources, risks, success probability
   advisor.py       The rule-based advisor (recommendations and explanations)
+  builder.py       Tools for user-made scenarios: check, plan preview, event generator
   scenario.py      Loads and reads scenario files
   validation.py    Checks scenario files and reports every problem
   errors.py        The error types the core can raise
@@ -115,7 +116,7 @@ docs/              Extra guides (see the list below)
 
 ## Scenarios
 
-There are five, each one a plain JSON file, covering software, hardware and infrastructure projects:
+There are nine ready-made scenarios, each one a plain JSON file, covering software, hardware, infrastructure and event projects. Users can also bring their own (see below).
 
 | Scenario | Type | File | Length | Budget |
 |---|---|---|---|---|
@@ -124,6 +125,24 @@ There are five, each one a plain JSON file, covering software, hardware and infr
 | Mobile app release | Software | `scenarios/mobile-app-release.json` | 21 days | EUR 84,000 |
 | Smart EV battery module | Hardware manufacturing | `scenarios/ev-battery-module.json` | 30 days | EUR 115,000 |
 | New university laboratory | Campus infrastructure | `scenarios/campus-lab-build.json` | 35 days | EUR 150,000 |
+| Mobile banking app | Software | `scenarios/mobile-banking-app.json` | 30 days | EUR 127,000 |
+| Wearable heart monitor | Hardware (medical) | `scenarios/wearable-heart-monitor.json` | 32 days | EUR 102,000 |
+| Solar panels on the sports hall | Campus infrastructure | `scenarios/campus-solar-install.json` | 28 days | EUR 97,000 |
+| Student tech conference | Event | `scenarios/student-tech-conference.json` | 26 days | EUR 68,000 |
+
+### Bring your own project
+
+On the first screen, **Create your own project** opens the scenario builder:
+
+1. **Basics:** name, type, deadline, budget, currency, quality target, assumptions, milestones.
+2. **Team:** people, roles and daily cost.
+3. **Tasks:** effort, owner and which tasks each one depends on.
+4. **Equipment and materials** (optional), linked to the tasks that need them.
+5. **Risks:** likelihood, impact and how to reduce each one.
+6. **Events and decisions:** write your own, or click **Generate events from my risks** and UPS creates realistic surprises (with three options each) aimed at the tasks running on that day of your plan. Everything generated can be edited.
+7. **Check and save:** shows when the plan would finish and what it would cost if nothing went wrong, warns if the deadline or budget is unrealistic, and lists any mistakes in plain words.
+
+Saved projects are stored in the database and appear next to the ready-made ones with a **custom** badge (Edit, Delete, Download JSON). Any scenario can be used as a template, and a JSON file can be imported.
 
 ### Add a new one (no code changes)
 
@@ -140,7 +159,14 @@ Open **http://127.0.0.1:8000/api/docs** while the app is running to try these in
 
 | Request | What it does |
 |---|---|
-| `GET /api/scenarios` | List scenarios |
+| `GET /api/scenarios` | List scenarios (`custom: true` for user-made ones) |
+| `GET /api/scenarios/{id}/source` | Full scenario JSON, for templates and export |
+| `POST /api/custom-scenarios` | Save a user-made scenario |
+| `PUT /api/custom-scenarios/{id}` | Update a user-made scenario |
+| `DELETE /api/custom-scenarios/{id}` | Delete a user-made scenario |
+| `POST /api/scenario-tools/check` | Check a draft scenario for problems |
+| `POST /api/scenario-tools/plan` | Planned finish day and cost of a draft |
+| `POST /api/scenario-tools/generate-events` | Generate events and decisions from a draft's risks |
 | `GET /api/projects` | List saved projects |
 | `POST /api/projects` | Save a project (scenario + settings) |
 | `DELETE /api/projects/{id}` | Delete a saved project |
@@ -193,6 +219,6 @@ Run one process only (live runs are cached in its memory): `python -m ups.api.ma
 
 ## Project status
 
-Built: simulation core, project model (tasks, budget, team, resources, risks), forecasts and success probability, strategy comparison, rule-based advisor, custom and saved projects, SQLite storage, API, dashboard, run log, final evaluation, replay and reset, five scenarios (software, hardware and campus infrastructure), validation and security checks, and 151 automated tests.
+Built: simulation core, project model (tasks, budget, team, resources, risks), forecasts and success probability, strategy comparison, rule-based advisor, custom and saved projects, SQLite storage, API, dashboard, run log, final evaluation, replay and reset, nine scenarios (software, hardware, infrastructure and events), a scenario builder so users can bring their own projects, an event generator, validation and security checks, and 188 automated tests.
 
 Still to do: rehearse the demo, test with outside users, choose where to host it, and decide whether access controls are needed.

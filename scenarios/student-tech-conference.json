@@ -1,0 +1,993 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "student-tech-conference",
+  "title": "Student tech conference on campus",
+  "description": "Your team is organising a one-day tech conference for 400 students and 20 speakers. Venue, sponsors, speakers and ticket sales all have to come together in four weeks.",
+  "durationDays": 26,
+  "assumptions": [
+    "Team of seven: event manager, sponsorship lead, speaker coordinator, marketing lead, logistics coordinator, web developer and volunteer coordinator.",
+    "The conference date is fixed and printed on all marketing.",
+    "Badges and catering are ordered; the main hall and AV kit are booked.",
+    "Measures are health scores from 0 (critical) to 100 (excellent), not literal percentages.",
+    "Effects of decisions are simplified training models, not statistical forecasts.",
+    "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
+    "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
+    "Low morale slows the team down: productivity falls as the morale measure drops.",
+    "Budget EUR 68,000 for a team of 7. Quality target 64."
+  ],
+  "project": {
+    "type": "other",
+    "currency": "EUR",
+    "budget": 68000,
+    "qualityTarget": 64,
+    "team": [
+      {
+        "id": "lead",
+        "name": "Fatima (event manager)",
+        "role": "Management",
+        "dailyCost": 420
+      },
+      {
+        "id": "sponsor",
+        "name": "Noah (sponsorship lead)",
+        "role": "Partnerships",
+        "dailyCost": 380
+      },
+      {
+        "id": "speakers",
+        "name": "Mei (speaker coordinator)",
+        "role": "Programme",
+        "dailyCost": 360
+      },
+      {
+        "id": "marketing",
+        "name": "Jamal (marketing lead)",
+        "role": "Marketing",
+        "dailyCost": 360
+      },
+      {
+        "id": "logistics",
+        "name": "Elif (logistics coordinator)",
+        "role": "Logistics",
+        "dailyCost": 350
+      },
+      {
+        "id": "web",
+        "name": "Tomasz (web developer)",
+        "role": "Web",
+        "dailyCost": 400
+      },
+      {
+        "id": "volunteers",
+        "name": "Rosa (volunteer coordinator)",
+        "role": "Logistics",
+        "dailyCost": 300
+      }
+    ],
+    "resources": [
+      {
+        "id": "av-kit",
+        "label": "AV kits",
+        "kind": "equipment",
+        "unit": "kits",
+        "quantity": 2
+      },
+      {
+        "id": "badges",
+        "label": "Printed badges",
+        "kind": "material",
+        "unit": "badges",
+        "quantity": 450
+      }
+    ],
+    "tasks": [
+      {
+        "id": "concept",
+        "title": "Theme and programme outline",
+        "effortDays": 2,
+        "assignee": "lead"
+      },
+      {
+        "id": "sponsors",
+        "title": "Secure sponsors",
+        "effortDays": 8,
+        "assignee": "sponsor",
+        "dependsOn": [
+          "concept"
+        ]
+      },
+      {
+        "id": "speakers-confirm",
+        "title": "Confirm 20 speakers",
+        "effortDays": 6,
+        "assignee": "speakers",
+        "dependsOn": [
+          "concept"
+        ]
+      },
+      {
+        "id": "website",
+        "title": "Website and ticketing",
+        "effortDays": 5,
+        "assignee": "web",
+        "dependsOn": [
+          "concept"
+        ]
+      },
+      {
+        "id": "marketing-campaign",
+        "title": "Marketing campaign",
+        "effortDays": 12,
+        "assignee": "marketing",
+        "dependsOn": [
+          "website"
+        ]
+      },
+      {
+        "id": "venue-setup",
+        "title": "Venue, catering and layout",
+        "effortDays": 6,
+        "assignee": "logistics",
+        "dependsOn": [
+          "sponsors"
+        ]
+      },
+      {
+        "id": "volunteer-training",
+        "title": "Recruit and train volunteers",
+        "effortDays": 5,
+        "assignee": "volunteers",
+        "dependsOn": [
+          "venue-setup"
+        ]
+      },
+      {
+        "id": "schedule-final",
+        "title": "Final schedule and app",
+        "effortDays": 3,
+        "assignee": "speakers",
+        "dependsOn": [
+          "speakers-confirm",
+          "website"
+        ]
+      },
+      {
+        "id": "rehearsal",
+        "title": "Tech rehearsal",
+        "effortDays": 2,
+        "assignee": "logistics",
+        "dependsOn": [
+          "venue-setup",
+          "schedule-final"
+        ],
+        "needs": [
+          {
+            "resource": "av-kit",
+            "quantity": 2
+          }
+        ]
+      },
+      {
+        "id": "event-day",
+        "title": "Conference day",
+        "effortDays": 1,
+        "assignee": "lead",
+        "dependsOn": [
+          "rehearsal",
+          "volunteer-training",
+          "marketing-campaign"
+        ],
+        "needs": [
+          {
+            "resource": "av-kit",
+            "quantity": 2
+          },
+          {
+            "resource": "badges",
+            "quantity": 400
+          }
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "id": "sponsor-pull",
+        "title": "A main sponsor pulls out",
+        "category": "budget",
+        "likelihood": 3,
+        "impact": 4,
+        "mitigation": "Sign sponsors early and keep a list of backup sponsors."
+      },
+      {
+        "id": "speaker-cancel",
+        "title": "Keynote speaker cancels",
+        "category": "staff",
+        "likelihood": 3,
+        "impact": 3,
+        "mitigation": "Keep a backup speaker for every keynote slot."
+      },
+      {
+        "id": "low-sales",
+        "title": "Ticket sales are slow",
+        "category": "scope",
+        "likelihood": 3,
+        "impact": 3,
+        "mitigation": "Start marketing early and track sales against a target every week."
+      },
+      {
+        "id": "venue",
+        "title": "Venue double-booked",
+        "category": "supplier",
+        "likelihood": 2,
+        "impact": 5,
+        "mitigation": "Get the venue booking confirmed in writing and check it again a week before."
+      },
+      {
+        "id": "av-fail",
+        "title": "AV equipment fails",
+        "category": "technical",
+        "likelihood": 3,
+        "impact": 3,
+        "mitigation": "Test all AV at the rehearsal and keep spare kit."
+      },
+      {
+        "id": "safety-permit",
+        "title": "Event safety permit needed",
+        "category": "regulatory",
+        "likelihood": 2,
+        "impact": 3,
+        "mitigation": "Ask campus security about permits at the start."
+      }
+    ]
+  },
+  "measures": [
+    {
+      "id": "schedule",
+      "label": "Schedule",
+      "unit": "pts",
+      "initial": 80,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.3
+    },
+    {
+      "id": "budget",
+      "label": "Budget",
+      "unit": "pts",
+      "initial": 80,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.2
+    },
+    {
+      "id": "quality",
+      "label": "Quality",
+      "unit": "pts",
+      "initial": 70,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": 0
+    },
+    {
+      "id": "morale",
+      "label": "Team morale",
+      "unit": "pts",
+      "initial": 75,
+      "min": 0,
+      "max": 100,
+      "higherIsBetter": true,
+      "dailyDrift": -0.15
+    }
+  ],
+  "milestones": [
+    {
+      "id": "sponsors",
+      "label": "Sponsors signed",
+      "day": 10
+    },
+    {
+      "id": "programme",
+      "label": "Programme published",
+      "day": 15
+    },
+    {
+      "id": "rehearsal",
+      "label": "Rehearsal",
+      "day": 24
+    },
+    {
+      "id": "event",
+      "label": "Conference day",
+      "day": 26
+    }
+  ],
+  "events": [
+    {
+      "id": "sponsor-out",
+      "day": 6,
+      "title": "Main sponsor pulls out",
+      "description": "Your biggest sponsor cuts its marketing budget and withdraws EUR 6,000 of support.",
+      "effects": [
+        {
+          "measure": "budget",
+          "delta": -6
+        },
+        {
+          "measure": "morale",
+          "delta": -3
+        }
+      ],
+      "bottleneck": "Funding gap",
+      "decisionId": "sponsor-decision",
+      "risk": "sponsor-pull",
+      "impacts": {
+        "budgetChange": -6000
+      }
+    },
+    {
+      "id": "keynote-cancel",
+      "day": 10,
+      "title": "Keynote speaker cancels",
+      "description": "Your headline keynote speaker has a clash and cancels.",
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -4
+        },
+        {
+          "measure": "morale",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Missing keynote",
+      "decisionId": "keynote-decision",
+      "risk": "speaker-cancel",
+      "impacts": {
+        "delays": [
+          {
+            "task": "speakers-confirm",
+            "days": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "slow-sales",
+      "day": 13,
+      "title": "Ticket sales are slow",
+      "description": "Only 120 of 400 tickets are sold, two weeks before the event.",
+      "effects": [
+        {
+          "measure": "budget",
+          "delta": -3
+        },
+        {
+          "measure": "morale",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Low ticket sales",
+      "decisionId": "sales-decision",
+      "risk": "low-sales",
+      "impacts": {
+        "delays": [
+          {
+            "task": "marketing-campaign",
+            "days": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "viral-post",
+      "day": 16,
+      "title": "A speaker's post goes viral",
+      "description": "A speaker shares the conference with her 50,000 followers. Sign-ups jump.",
+      "effects": [
+        {
+          "measure": "morale",
+          "delta": 4
+        },
+        {
+          "measure": "quality",
+          "delta": 2
+        }
+      ]
+    },
+    {
+      "id": "venue-clash",
+      "day": 18,
+      "title": "Venue double-booked",
+      "description": "The campus booking office has also given the main hall to an exam on your date.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -4
+        },
+        {
+          "measure": "morale",
+          "delta": -3
+        }
+      ],
+      "bottleneck": "No venue",
+      "decisionId": "venue-decision",
+      "risk": "venue",
+      "impacts": {
+        "delays": [
+          {
+            "task": "venue-setup",
+            "days": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "permit-needed",
+      "day": 21,
+      "title": "Safety permit required",
+      "description": "Campus security says an event of this size needs a crowd-safety plan and permit.",
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Permit pending",
+      "decisionId": "permit-decision",
+      "risk": "safety-permit",
+      "impacts": {
+        "cost": 400,
+        "delays": [
+          {
+            "task": "volunteer-training",
+            "days": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "av-broken",
+      "day": 24,
+      "title": "AV kit fails at rehearsal",
+      "description": "One of the two AV kits stops working during the tech rehearsal.",
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -3
+        },
+        {
+          "measure": "morale",
+          "delta": -2
+        }
+      ],
+      "bottleneck": "Broken AV",
+      "decisionId": "av-decision",
+      "risk": "av-fail",
+      "impacts": {
+        "resources": [
+          {
+            "resource": "av-kit",
+            "delta": -1
+          }
+        ]
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "id": "sponsor-decision",
+      "prompt": "A EUR 6,000 sponsor has pulled out. What do you do?",
+      "options": [
+        {
+          "id": "new-sponsors",
+          "label": "Hunt for new sponsors",
+          "tradeoff": "Could fill the gap, but takes Noah's time.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": 4
+            },
+            {
+              "measure": "schedule",
+              "delta": -2
+            }
+          ],
+          "resolves": [
+            "sponsor-out"
+          ],
+          "impacts": {
+            "budgetChange": 4500,
+            "delays": [
+              {
+                "task": "sponsors",
+                "days": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "raise-prices",
+          "label": "Raise ticket prices",
+          "tradeoff": "Covers part of the gap, but fewer students may come.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": 3
+            },
+            {
+              "measure": "quality",
+              "delta": -3
+            }
+          ],
+          "resolves": [
+            "sponsor-out"
+          ],
+          "impacts": {
+            "budgetChange": 3000
+          }
+        },
+        {
+          "id": "cut-catering",
+          "label": "Cut catering and extras",
+          "tradeoff": "Saves money, but the day feels less special.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -4
+            },
+            {
+              "measure": "morale",
+              "delta": -1
+            },
+            {
+              "measure": "budget",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "sponsor-out"
+          ],
+          "impacts": {
+            "cost": -2500
+          }
+        }
+      ]
+    },
+    {
+      "id": "keynote-decision",
+      "prompt": "Your keynote cancelled. How do you replace them?",
+      "options": [
+        {
+          "id": "paid-keynote",
+          "label": "Book a paid professional speaker",
+          "tradeoff": "A strong replacement, at a fee.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": 5
+            },
+            {
+              "measure": "budget",
+              "delta": -5
+            }
+          ],
+          "resolves": [
+            "keynote-cancel"
+          ],
+          "impacts": {
+            "cost": 2500,
+            "delays": [
+              {
+                "task": "speakers-confirm",
+                "days": -1
+              }
+            ]
+          }
+        },
+        {
+          "id": "panel",
+          "label": "Turn the slot into a panel of your speakers",
+          "tradeoff": "Free and lively, but less of a headline.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -1
+            },
+            {
+              "measure": "morale",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "keynote-cancel"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "schedule-final",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "video-keynote",
+          "label": "Ask the speaker for a recorded talk",
+          "tradeoff": "Keeps their name, but recorded talks fall flat.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -3
+            },
+            {
+              "measure": "schedule",
+              "delta": 1
+            }
+          ],
+          "resolves": [
+            "keynote-cancel"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "speakers-confirm",
+                "days": -1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sales-decision",
+      "prompt": "Ticket sales are slow. What now?",
+      "options": [
+        {
+          "id": "paid-ads",
+          "label": "Run paid social media ads",
+          "tradeoff": "Reaches many students quickly, at a cost.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -5
+            },
+            {
+              "measure": "quality",
+              "delta": 3
+            }
+          ],
+          "resolves": [
+            "slow-sales"
+          ],
+          "impacts": {
+            "cost": 2000,
+            "delays": [
+              {
+                "task": "marketing-campaign",
+                "days": -1
+              }
+            ]
+          }
+        },
+        {
+          "id": "class-visits",
+          "label": "Visit lectures to promote it",
+          "tradeoff": "Free and personal, but takes the team's time.",
+          "effects": [
+            {
+              "measure": "morale",
+              "delta": -2
+            },
+            {
+              "measure": "quality",
+              "delta": 2
+            },
+            {
+              "measure": "schedule",
+              "delta": -1
+            }
+          ],
+          "resolves": [
+            "slow-sales"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "marketing-campaign",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "free-tickets",
+          "label": "Give free tickets to clubs",
+          "tradeoff": "Fills the hall, but loses ticket income.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -3
+            },
+            {
+              "measure": "quality",
+              "delta": 1
+            },
+            {
+              "measure": "morale",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "slow-sales"
+          ],
+          "impacts": {
+            "cost": 1500
+          }
+        }
+      ]
+    },
+    {
+      "id": "venue-decision",
+      "prompt": "The hall is double-booked. What do you do?",
+      "options": [
+        {
+          "id": "external-venue",
+          "label": "Rent a venue off campus",
+          "tradeoff": "Secures a great space, but expensive.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -7
+            },
+            {
+              "measure": "schedule",
+              "delta": 2
+            },
+            {
+              "measure": "quality",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "venue-clash"
+          ],
+          "impacts": {
+            "cost": 5500,
+            "delays": [
+              {
+                "task": "venue-setup",
+                "days": -2
+              }
+            ]
+          }
+        },
+        {
+          "id": "split-rooms",
+          "label": "Split across smaller campus rooms",
+          "tradeoff": "Free, but harder to run and less atmosphere.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -5
+            },
+            {
+              "measure": "morale",
+              "delta": -2
+            }
+          ],
+          "resolves": [
+            "venue-clash"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "venue-setup",
+                "days": -1
+              },
+              {
+                "task": "rehearsal",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "negotiate-exam",
+          "label": "Negotiate with the exam office",
+          "tradeoff": "Might win the hall back, but it is uncertain.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -3
+            },
+            {
+              "measure": "morale",
+              "delta": -1
+            }
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "venue-setup",
+                "days": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "permit-decision",
+      "prompt": "You need a crowd-safety permit. How do you handle it?",
+      "options": [
+        {
+          "id": "safety-firm",
+          "label": "Hire an event safety firm",
+          "tradeoff": "Fast and professional, at a cost.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -4
+            },
+            {
+              "measure": "schedule",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "permit-needed"
+          ],
+          "impacts": {
+            "cost": 1800,
+            "delays": [
+              {
+                "task": "volunteer-training",
+                "days": -1
+              }
+            ]
+          }
+        },
+        {
+          "id": "write-plan",
+          "label": "Write the safety plan yourselves",
+          "tradeoff": "Cheaper and good learning, but slower.",
+          "effects": [
+            {
+              "measure": "schedule",
+              "delta": -2
+            },
+            {
+              "measure": "quality",
+              "delta": 2
+            }
+          ],
+          "resolves": [
+            "permit-needed"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "volunteer-training",
+                "days": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "cap-attendance",
+          "label": "Cap attendance to avoid the permit",
+          "tradeoff": "No paperwork, but fewer students can come.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -5
+            },
+            {
+              "measure": "budget",
+              "delta": -2
+            }
+          ],
+          "resolves": [
+            "permit-needed"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "volunteer-training",
+                "days": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "av-decision",
+      "prompt": "One AV kit is broken, two days before the event. What do you do?",
+      "options": [
+        {
+          "id": "rent-av",
+          "label": "Rent a professional AV kit",
+          "tradeoff": "Reliable, at a price.",
+          "effects": [
+            {
+              "measure": "budget",
+              "delta": -4
+            },
+            {
+              "measure": "quality",
+              "delta": 3
+            }
+          ],
+          "resolves": [
+            "av-broken"
+          ],
+          "impacts": {
+            "cost": 1600,
+            "resources": [
+              {
+                "resource": "av-kit",
+                "delta": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "borrow-av",
+          "label": "Borrow a kit from the media department",
+          "tradeoff": "Free, but older equipment.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -2
+            },
+            {
+              "measure": "morale",
+              "delta": 1
+            }
+          ],
+          "resolves": [
+            "av-broken"
+          ],
+          "impacts": {
+            "resources": [
+              {
+                "resource": "av-kit",
+                "delta": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "one-stage",
+          "label": "Run everything on one stage",
+          "tradeoff": "No new kit, but a tighter, longer day.",
+          "effects": [
+            {
+              "measure": "quality",
+              "delta": -5
+            },
+            {
+              "measure": "morale",
+              "delta": -3
+            }
+          ],
+          "resolves": [
+            "av-broken"
+          ],
+          "impacts": {
+            "delays": [
+              {
+                "task": "rehearsal",
+                "days": 1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

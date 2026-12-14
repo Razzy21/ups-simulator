@@ -28,6 +28,8 @@ Review of the implemented code against the charter's exclusion of executable sce
 ## Known limits (decide as a team)
 - Runs are saved in SQLite, but live runs are cached in one process's memory. Run a single worker; several workers would each have a stale cache.
 - Saved projects are shared by everyone who can reach the server (anyone can list or delete them). Use `UPS_ACCESS_TOKEN` for anything beyond a classroom demo.
+- User-made scenarios are visible to, and editable by, everyone who can reach the server. They are checked against the same strict schema as the built-in files (every field typed, every text length capped, no unknown fields), and all text is shown with `textContent`, never as HTML.
+- Builder routes accept bodies up to 400 KB (other routes 10 KB). At most 100 custom scenarios can be stored.
 - The SQLite file is not encrypted. It holds no personal data, but protect it like any server file.
 - No HTTPS in the app itself; terminate TLS at the host or proxy.
 - Run ids act as secrets: anyone who has one can read or change that run.
