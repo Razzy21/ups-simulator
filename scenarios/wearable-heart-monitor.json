@@ -13,6 +13,7 @@
     "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
     "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
     "Low morale slows the team down: productivity falls as the morale measure drops.",
+    "Some choices have follow-up consequences later in the project, and some prevent later problems.",
     "Budget EUR 102,000 for a team of 7. Quality target 72."
   ],
   "project": {
@@ -515,6 +516,49 @@
           }
         ]
       }
+    },
+    {
+      "id": "coating-wears",
+      "day": 32,
+      "title": "Coating wears off in trial wear",
+      "description": "After a week of wear the coating flakes and irritation returns.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -6
+        }
+      ],
+      "impacts": {
+        "cost": 1500,
+        "delays": [
+          {
+            "task": "batch",
+            "days": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "approval-refused",
+      "day": 32,
+      "title": "Approval body refuses for now",
+      "description": "The notified body rejects the argument and asks for the tests anyway.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "schedule",
+          "delta": -4
+        }
+      ],
+      "impacts": {
+        "delays": [
+          {
+            "task": "dossier",
+            "days": 3
+          }
+        ]
+      }
     }
   ],
   "decisions": [
@@ -674,7 +718,13 @@
                 "days": -1
               }
             ]
-          }
+          },
+          "triggers": [
+            {
+              "event": "coating-wears",
+              "afterDays": 9
+            }
+          ]
         },
         {
           "id": "retest",
@@ -954,6 +1004,12 @@
             {
               "measure": "morale",
               "delta": -1
+            }
+          ],
+          "triggers": [
+            {
+              "event": "approval-refused",
+              "afterDays": 3
             }
           ]
         }

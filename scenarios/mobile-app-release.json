@@ -13,6 +13,7 @@
     "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
     "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
     "Low morale slows the team down: productivity falls as the morale measure drops.",
+    "Some choices have follow-up consequences later in the project, and some prevent later problems.",
     "Budget EUR 84,000 for a team of eight. Quality target 72."
   ],
   "project": {
@@ -449,6 +450,44 @@
         ]
       },
       "risk": "store"
+    },
+    {
+      "id": "flag-leak",
+      "day": 21,
+      "title": "Hidden feature crashes for some users",
+      "description": "The feature flag was not applied everywhere; beta users hit the crash.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -5
+        }
+      ],
+      "impacts": {
+        "delays": [
+          {
+            "task": "release",
+            "days": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "old-phone-reviews",
+      "day": 21,
+      "title": "One-star reviews from older phones",
+      "description": "Users on older Android phones notice they were dropped.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "morale",
+          "delta": -3
+        },
+        {
+          "measure": "quality",
+          "delta": -3
+        }
+      ]
     }
   ],
   "decisions": [
@@ -578,7 +617,10 @@
                 "days": -2
               }
             ]
-          }
+          },
+          "cancels": [
+            "cold-crash"
+          ]
         },
         {
           "id": "drop-old",
@@ -608,7 +650,13 @@
                 "days": -2
               }
             ]
-          }
+          },
+          "triggers": [
+            {
+              "event": "old-phone-reviews",
+              "afterDays": 6
+            }
+          ]
         },
         {
           "id": "crowd-test",
@@ -787,7 +835,13 @@
                 "days": 1
               }
             ]
-          }
+          },
+          "triggers": [
+            {
+              "event": "flag-leak",
+              "afterDays": 3
+            }
+          ]
         },
         {
           "id": "delay-release",

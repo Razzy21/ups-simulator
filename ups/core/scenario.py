@@ -75,6 +75,8 @@ class Option:
     effects: tuple[Effect, ...]
     resolves: tuple[str, ...] = ()
     impacts: Impacts = NO_IMPACTS
+    triggers: tuple[tuple[str, int | None], ...] = ()   # (event id, days from now or None = its own day)
+    cancels: tuple[str, ...] = ()                       # future events this choice prevents
 
 
 @dataclass(frozen=True)
@@ -95,6 +97,7 @@ class Event:
     decision_id: str | None = None
     risk: str | None = None
     impacts: Impacts = NO_IMPACTS
+    conditional: bool = False            # only happens when a decision triggers it
 
 
 @dataclass(frozen=True)
@@ -202,7 +205,8 @@ class Scenario:
         return self._measures[measure_id]
 
     def events_on(self, day: int) -> list[Event]:
-        return [e for e in self.events if e.day == day]  # file order is kept
+        """Scheduled (non-conditional) events of a day, in file order."""
+        return [e for e in self.events if e.day == day and not e.conditional]
 
     @classmethod
     def from_dict(cls, d: dict) -> "Scenario":
@@ -227,6 +231,7 @@ class Scenario:
                     id=e["id"], day=e["day"], title=e["title"], description=e["description"],
                     effects=_effects(e.get("effects", [])), bottleneck=e.get("bottleneck"),
                     decision_id=e.get("decisionId"), risk=e.get("risk"), impacts=_impacts(e.get("impacts")),
+                    conditional=bool(e.get("conditional", False)),
                 )
                 for e in d["events"]
             ),
@@ -238,6 +243,8 @@ class Scenario:
                             id=o["id"], label=o["label"], tradeoff=o["tradeoff"],
                             effects=_effects(o["effects"]), resolves=tuple(o.get("resolves", [])),
                             impacts=_impacts(o.get("impacts")),
+                            triggers=tuple((x["event"], x.get("afterDays")) for x in o.get("triggers", [])),
+                            cancels=tuple(o.get("cancels", [])),
                         )
                         for o in dec["options"]
                     ),

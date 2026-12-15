@@ -254,7 +254,9 @@ function bEventsTab() {
       d.events.map((e, i) => {
         const dec = decisionOf(e);
         return h("details", { class: "subcard", open: e._open || false, ontoggle: (ev) => { e._open = ev.target.open; } },
-          h("summary", null, `Day ${e.day} · ${e.title || "(untitled event)"}`, dec ? h("span", { class: "badge tiny" }, "decision") : null,
+          h("summary", null, e.conditional ? `Follow-up · ${e.title || "(untitled event)"}` : `Day ${e.day} · ${e.title || "(untitled event)"}`,
+            dec ? h("span", { class: "badge tiny" }, "decision") : null,
+            e.conditional ? h("span", { class: "badge tiny warning" }, "follow-up") : null,
             e.id.startsWith("gen-") ? h("span", { class: "badge tiny" }, "generated") : null),
           h("div", { class: "brow" },
             F("Day", num(e, "day", { min: 0, max: 365 }, { int: true })),
@@ -265,6 +267,10 @@ function bEventsTab() {
           h("h3", null, "Effect on the four measures"), effectsEditor(e),
           h("h3", null, "Real impact on the project"), impactsEditor(e),
           F("Bottleneck it creates (optional)", txt(e, "bottleneck", { maxlength: 120, placeholder: "e.g. Late delivery" })),
+          h("label", { class: "check" }, h("input", { type: "checkbox", checked: !!e.conditional,
+            onchange: (ev) => { if (ev.target.checked) e.conditional = true; else delete e.conditional; rerender(); } }),
+            " Follow-up event: only happens if a decision option triggers it"),
+          e.conditional ? h("p", { class: "muted small" }, "The option that triggers it decides when it happens. Link it from a decision option below (\"Leads to\").") : null,
           dec ? decisionEditor(e, dec) : h("button", { class: "secondary", onclick: () => {
             e.decisionId = e.id + "-decision";
             d.decisions.push({ id: e.decisionId, prompt: "What do you do?", options: [
@@ -286,12 +292,30 @@ function decisionEditor(e, dec) {
         F(`Option ${k + 1}`, txt(o, "label", { maxlength: 120 })),
         F("Trade-off", txt(o, "tradeoff", { maxlength: 600 })),
         dec.options.length > 2 ? delBtn(() => dec.options.splice(k, 1), "option") : null),
-      effectsEditor(o), impactsEditor(o),
+      effectsEditor(o), impactsEditor(o), consequencesEditor(e, o),
       e.bottleneck ? h("label", { class: "check" }, h("input", { type: "checkbox", checked: (o.resolves || []).includes(e.id),
         onchange: (ev) => { o.resolves = ev.target.checked ? [e.id] : []; if (!o.resolves.length) delete o.resolves; } }), " This option solves the bottleneck") : null)),
     h("div", { class: "row" },
       dec.options.length < 5 ? addBtn("Add option", () => dec.options.push({ id: uid("option", dec.options), label: "", tradeoff: "", effects: [] })) : null,
       h("button", { class: "danger small-btn", onclick: () => { d.decisions = d.decisions.filter((x) => x !== dec); delete e.decisionId; rerender(); } }, "Remove decision")));
+}
+
+function consequencesEditor(e, o) {
+  const d = B().data;
+  const followUps = d.events.filter((x) => x.conditional && x.id !== e.id);
+  const later = d.events.filter((x) => !x.conditional && x.id !== e.id && x.day > e.day);
+  return h("div", { class: "consequences" },
+    h("h3", null, "Consequences for later"),
+    (o.triggers || []).map((t, k) => h("div", { class: "brow" },
+      F("Leads to follow-up event", sel(t, "event", followUps.map((x) => [x.id, x.title || x.id]))),
+      F("After how many days", num(t, "afterDays", { min: 1, max: 120 }, { int: true })),
+      delBtn(() => { o.triggers.splice(k, 1); if (!o.triggers.length) delete o.triggers; }, "follow-up"))),
+    followUps.length ? addBtn("Leads to a follow-up event", () => { (o.triggers = o.triggers || []).push({ event: followUps[0].id, afterDays: 3 }); })
+      : h("p", { class: "muted small" }, "To make this choice cause something later, add an event and tick \"Follow-up event\"."),
+    later.length ? h("div", { class: "deps" }, h("span", { class: "mlabel" }, "Prevents later event"),
+      later.map((x) => h("label", { class: "check" }, h("input", { type: "checkbox", checked: (o.cancels || []).includes(x.id),
+        onchange: (ev) => { o.cancels = (o.cancels || []).filter((c) => c !== x.id); if (ev.target.checked) o.cancels.push(x.id); if (!o.cancels.length) delete o.cancels; } }),
+        ` Day ${x.day}: ${x.title || x.id}`))) : null);
 }
 
 function where(path) {
@@ -352,7 +376,10 @@ function cleanScenario(d0) {
   for (const dec of d.decisions) for (const o of dec.options) {
     cleanImpacts(o);
     if (o.resolves && !o.resolves.length) delete o.resolves;
+    if (o.triggers && !o.triggers.length) delete o.triggers;
+    if (o.cancels && !o.cancels.length) delete o.cancels;
   }
+  for (const e of d.events) if (!e.conditional) delete e.conditional;
   for (const t of d.project.tasks) if (t.dependsOn && !t.dependsOn.length) delete t.dependsOn;
   for (const r of d.project.resources) if (!r.unit) delete r.unit;
   return d;

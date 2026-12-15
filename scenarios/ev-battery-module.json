@@ -13,6 +13,7 @@
     "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
     "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
     "Low morale slows the team down: productivity falls as the morale measure drops.",
+    "Some choices have follow-up consequences later in the project, and some prevent later problems.",
     "Budget EUR 115,000 for a team of eight. Quality target 68."
   ],
   "project": {
@@ -540,6 +541,53 @@
           }
         ]
       }
+    },
+    {
+      "id": "customer-rejects",
+      "day": 30,
+      "title": "Customer rejects part of the batch",
+      "description": "The car maker's incoming inspection rejects modules with weak welds.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -6
+        },
+        {
+          "measure": "morale",
+          "delta": -2
+        }
+      ],
+      "impacts": {
+        "cost": 2500,
+        "delays": [
+          {
+            "task": "certification",
+            "days": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "setup-error",
+      "day": 30,
+      "title": "Line setup error",
+      "description": "A fixture was set up wrong; the first pilot modules must be reworked.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -3
+        }
+      ],
+      "impacts": {
+        "delays": [
+          {
+            "task": "pilot",
+            "days": 1
+          }
+        ]
+      }
     }
   ],
   "decisions": [
@@ -906,7 +954,13 @@
                 "days": -2
               }
             ]
-          }
+          },
+          "triggers": [
+            {
+              "event": "customer-rejects",
+              "afterDays": 6
+            }
+          ]
         }
       ]
     },
@@ -958,6 +1012,12 @@
           ],
           "resolves": [
             "process-sick"
+          ],
+          "triggers": [
+            {
+              "event": "setup-error",
+              "afterDays": 3
+            }
           ]
         },
         {

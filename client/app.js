@@ -86,6 +86,7 @@ function parseHash() {
   if (parts[0] === "scenarios") return { name: "scenarios" };
   if (parts[0] === "my") return { name: "my" };
   if (parts[0] === "build") return { name: "build" };
+  if (parts[0] === "privacy") return { name: "privacy" };
   if (parts[0] === "setup" && parts[1]) return { name: "setup", id: parts[1] };
   if (parts[0] === "run" && /^[0-9a-f]{32}$/.test(parts[1] || "")) return { name: "run", id: parts[1], page: parts[2] || "play" };
   return { name: "home" };
@@ -126,6 +127,7 @@ async function route() {
         if (app.run.status === "complete") {
           app.summary = await api("GET", `/runs/${id}/summary`);
           if (!app.advice) app.advice = await api("GET", `/runs/${id}/advice`);
+          app.history = (await api("GET", `/runs/${id}/history`)).entries;
         }
       }
       if (r.page === "replay") { app.frames = (await api("GET", `/runs/${id}/replay`)).frames; app.replayStep = 0; playReplay(); }
@@ -214,6 +216,15 @@ const resetRun = () => {
   act(async () => { setRun(await api("POST", `/runs/${app.run.runId}/reset`)); app.prev = null; app.notice = null; app.advice = null; app.summary = null; go(runHash("play")); });
 };
 const showLog = () => go(runHash("log"));
+const deleteRun = (rid, title) => {
+  if (!confirm(`Delete the run "${title}"? This cannot be undone.`)) return;
+  act(async () => {
+    await api("DELETE", "/runs/" + rid);
+    forget(rid);
+    if (app.run && app.run.runId === rid) app.run = null;
+    await loadLists();
+  });
+};
 const startReplay = () => go(runHash("replay"));
 function playReplay() {
   stopReplay();
@@ -280,7 +291,17 @@ function timeline(run) {
     el.style.left = (ms.day / span) * 100 + "%";
     track.append(el);
   });
+  decisionDays(run).forEach((d) => {
+    const el = h("div", { class: "decmark", title: `Day ${d.day}: ${d.labels.join("; ")}` }, "⚡");
+    el.style.left = (d.day / span) * 100 + "%";
+    track.append(el);
+  });
   return track;
+}
+function decisionDays(run) {
+  const byDay = {};
+  for (const d of run.decisionDays || []) (byDay[d.day] = byDay[d.day] || []).push(d.label);
+  return Object.entries(byDay).map(([day, labels]) => ({ day: Number(day), labels }));
 }
 
 function lineChart(series, span, lines, label) {
@@ -302,9 +323,13 @@ function lineChart(series, span, lines, label) {
 
 function chart(run) {
   const span = run.horizonDays || run.durationDays;
-  return h("div", null,
-    lineChart(run.series, span, run.measures.map((m) => ({ min: m.min, max: m.max, get: (p) => p.values[m.id] })), "Measures over time"),
-    h("div", { class: "legend" }, run.measures.map((m, i) => h("span", { class: "k" + i }, m.label))));
+  const c = lineChart(run.series, span, run.measures.map((m) => ({ min: m.min, max: m.max, get: (p) => p.values[m.id] })), "Measures over time");
+  for (const d of decisionDays(run)) {
+    const x = (d.day / span) * (400 - 12) + 6;
+    c.append(svg("line", { x1: x, x2: x, y1: 0, y2: 120, class: "decline" }));
+  }
+  return h("div", null, c,
+    h("div", { class: "legend" }, run.measures.map((m, i) => h("span", { class: "k" + i }, m.label)), h("span", { class: "kd" }, "Your decisions")));
 }
 
 function assumptions() {
@@ -349,18 +374,53 @@ function decisionPanel(pd) {
     pd.queued ? h("p", { class: "muted" }, `${pd.queued} more decision(s) waiting after this one.`) : null);
 }
 
+function dominoChain(d) {
+  if (!d) return null;
+  const c = cur();
+  const steps = [];
+  if (d.tasks.length) {
+    steps.push(h("div", { class: "dstep" }, h("span", { class: "mlabel" }, `${d.tasksMoved} task(s) moved`),
+      d.tasks.slice(0, 3).map((t) => h("div", { class: "small" }, `${t.title}: day ${t.before} → ${t.after} `,
+        h("span", { class: t.shift > 0 ? "down" : "up" }, `(${t.shift > 0 ? "+" : ""}${t.shift}d)`)))));
+  }
+  if (d.finishAfter !== d.finishBefore) {
+    const late = d.finishAfter > d.deadline;
+    steps.push(h("div", { class: "dstep " + (late ? "bad" : "") }, h("span", { class: "mlabel" }, "Finish"),
+      h("div", null, `day ${d.finishBefore} → `, h("strong", { class: d.finishAfter > d.finishBefore ? "down" : "up" }, `day ${d.finishAfter}`)),
+      h("div", { class: "small muted" }, late ? `after the deadline (day ${d.deadline})` : `deadline day ${d.deadline}`)));
+  }
+  const dc = d.costAfter - d.costBefore;
+  if (Math.abs(dc) >= 1) {
+    steps.push(h("div", { class: "dstep" }, h("span", { class: "mlabel" }, "Final cost"),
+      h("div", null, h("strong", { class: dc > 0 ? "down" : "up" }, (dc > 0 ? "+" : "−") + money(Math.abs(dc), c))),
+      h("div", { class: "small muted" }, `${money(d.costBefore, c)} → ${money(d.costAfter, c)}`)));
+  }
+  if (d.qualityBefore != null && d.qualityAfter != null && Math.abs(d.qualityAfter - d.qualityBefore) >= 0.5) {
+    steps.push(h("div", { class: "dstep" }, h("span", { class: "mlabel" }, "Quality at the end"),
+      h("div", null, `${d.qualityBefore} → `, h("strong", { class: d.qualityAfter < d.qualityBefore ? "down" : "up" }, d.qualityAfter))));
+  }
+  if (!steps.length) return null;
+  const out = [];
+  steps.forEach((st, i) => { if (i) out.push(h("span", { class: "darrow", "aria-hidden": "true" }, "→")); out.push(st); });
+  return h("div", { class: "domino" }, h("div", { class: "dtitle" }, "Domino effect"), h("div", { class: "dchain" }, out));
+}
+
 function entryView(e) {
   if (e.type === "event") {
     return h("li", null, h("span", { class: "day" }, "Day " + e.day), h("strong", null, e.title),
+      e.causedBy ? h("span", { class: "badge warning tiny" }, `because of your day ${e.causedBy.day} choice`) : null,
       h("div", null, e.description),
+      e.causedBy ? h("div", { class: "muted small" }, `Follow-up of "${e.causedBy.optionLabel}" (${e.causedBy.eventTitle}).`) : null,
+      dominoChain(e.domino),
       (e.effects.length || (e.impacts || []).length) ? h("div", null, effectChips(e.effects, e.impacts)) : null,
       e.bottleneck ? h("div", { class: "muted" }, "New bottleneck: " + e.bottleneck) : null,
       e.decisionRequired ? h("div", { class: "muted" }, "This needed a decision.") : null);
   }
-  return h("li", null, h("span", { class: "day" }, "Day " + e.day), h("strong", null, "You decided: " + e.optionLabel),
+  return h("li", { class: "decision-entry" }, h("span", { class: "day dday" }, "⚡ Day " + e.day + " · decision"), h("strong", null, "You decided: " + e.optionLabel),
     h("div", { class: "muted" }, e.prompt),
     h("div", null, "Why it mattered: " + e.tradeoff),
     h("div", null, effectChips(e.effects, e.impacts)),
+    dominoChain(e.domino),
     e.resolvedBottlenecks.length ? h("div", { class: "muted" }, "Resolved: " + e.resolvedBottlenecks.join(", ")) : null);
 }
 
@@ -385,6 +445,70 @@ function forecastCard(p) {
 }
 
 // ---------- tabs ----------
+function gantt(r) {
+  const p = r.project, tasks = p.tasks;
+  const endOf = (t) => t.finish || t.forecastFinish || t.plannedFinish || r.day;
+  const span = Math.max(p.settings.deadlineDays, r.day, ...tasks.map(endOf), ...tasks.map((t) => t.plannedFinish || 0)) + 1;
+  const L = 230, W = 1000, RH = 30, top = 34, H = top + tasks.length * RH + 10;
+  const x = (day) => L + (day / span) * (W - L - 10);
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "gantt", role: "img", "aria-label": "Gantt chart of tasks" });
+  for (let d = 0; d <= span; d += span > 40 ? 10 : 5) {
+    root.append(svg("line", { x1: x(d), x2: x(d), y1: top - 8, y2: H, class: "grid" }));
+    const t = svg("text", { x: x(d), y: top - 14, class: "tick", "text-anchor": "middle" }); t.textContent = "day " + d; root.append(t);
+  }
+  const row = Object.fromEntries(tasks.map((t, i) => [t.id, i]));
+  const yOf = (i) => top + i * RH;
+  tasks.forEach((t, i) => {                         // dependency lines first, so bars sit on top
+    for (const dep of t.dependsOn) {
+      const dt = tasks[row[dep]];
+      const x1 = x(endOf(dt)), y1 = yOf(row[dep]) + RH / 2, s0 = t.start || t.forecastStart || t.plannedStart || 1;
+      const x2 = x(s0 - 1), y2 = yOf(i) + RH / 2;
+      root.append(svg("path", { d: `M${x1} ${y1} H${Math.max(x1 + 4, x2 - 6)} V${y2} H${x2}`, class: "dep" + (t.critical && dt.critical ? " crit" : "") }));
+    }
+  });
+  tasks.forEach((t, i) => {
+    const y = yOf(i);
+    if (i % 2 === 0) root.append(svg("rect", { x: 0, y, width: W, height: RH, class: "stripe" }));
+    const label = svg("text", { x: 8, y: y + RH / 2 + 4, class: "tlabel" + (t.critical && t.status !== "done" ? " crit" : "") });
+    label.textContent = (t.title.length > 30 ? t.title.slice(0, 29) + "…" : t.title);
+    root.append(label);
+    if (t.plannedStart && t.plannedFinish) {
+      root.append(svg("rect", { x: x(t.plannedStart - 1), y: y + 6, width: Math.max(2, x(t.plannedFinish) - x(t.plannedStart - 1)), height: RH - 12, rx: 4, class: "planned" }));
+    }
+    const s0 = t.start || t.forecastStart, e0 = endOf(t);
+    if (s0 && e0) {
+      const bx = x(s0 - 1), bw = Math.max(3, x(e0) - bx);
+      const cls = "bar" + (t.critical && t.status !== "done" ? " crit" : "") + (t.status === "done" ? " done" : "");
+      root.append(svg("rect", { x: bx, y: y + 9, width: bw, height: RH - 18, rx: 3, class: cls + " future" }));
+      root.append(svg("rect", { x: bx, y: y + 9, width: bw * Math.min(1, t.progress / 100), height: RH - 18, rx: 3, class: cls }));
+      if (t.plannedFinish && e0 > t.plannedFinish) {
+        const lt = svg("text", { x: x(e0) + 4, y: y + RH / 2 + 4, class: "late" }); lt.textContent = `+${e0 - t.plannedFinish}d`; root.append(lt);
+      }
+    }
+  });
+  const vline = (day, cls, text) => {
+    root.append(svg("line", { x1: x(day), x2: x(day), y1: top - 6, y2: H, class: cls }));
+    if (text) {
+      const nearEnd = x(day) > W - 80;
+      const tt = svg("text", { x: x(day) + (nearEnd ? -3 : 3), y: top - 2, class: cls + "-t", "text-anchor": nearEnd ? "end" : "start" });
+      tt.textContent = text; root.append(tt);
+    }
+  };
+  vline(p.settings.deadlineDays, "deadline", "DEADLINE");
+  if (r.day) vline(r.day, "today", "TODAY");
+  for (const d of decisionDays(r)) {
+    root.append(svg("line", { x1: x(d.day), x2: x(d.day), y1: top - 6, y2: H, class: "decision" }));
+    const m = svg("text", { x: x(d.day), y: top - 26, class: "decision-t", "text-anchor": "middle" }); m.textContent = "⚡"; root.append(m);
+    const ti = svg("title"); ti.textContent = `Your decision on day ${d.day}: ${d.labels.join("; ")}`; m.append(ti);
+  }
+  return h("div", { class: "card" }, h("h2", null, "Gantt chart"),
+    h("div", { class: "scroll" }, root),
+    h("div", { class: "legend" },
+      h("span", { class: "kplan" }, "Plan"), h("span", { class: "kdone" }, "Done"), h("span", { class: "kfut" }, "Forecast"),
+      h("span", { class: "kcrit" }, "Critical path"), h("span", { class: "kd" }, "Your decisions"), h("span", { class: "kb" }, "Deadline")),
+    h("p", { class: "muted small" }, "Lines show which task waits for which. A delay on the critical path (amber) pushes the finish day."));
+}
+
 function tasksTab(p) {
   const order = { active: 0, slowed: 1, blocked: 2, waiting: 3, ready: 4, pending: 5, done: 6 };
   const label = { active: "In progress", slowed: "Slowed", blocked: "Blocked", waiting: "Waiting for people", ready: "Ready", pending: "Waiting on others", done: "Done" };
@@ -509,12 +633,34 @@ function adviceView(a) {
 const TYPE_LABEL = { software: "Software", hardware: "Hardware", infrastructure: "Infrastructure", other: "Other" };
 const link = (href, label, cls) => h("a", { class: "btnlink " + (cls || ""), href }, label);
 
-// ---------- site menu ----------
-function navBar() {
+// ---------- sidebar ----------
+const RUN_ICONS = { play: "▶", tasks: "☰", team: "👥", budget: "€", risks: "⚠", timeline: "⏱", log: "≣", advisor: "✦", report: "🏁" };
+function sideBar() {
   const r = app.route || { name: "home" };
-  const items = [["#/", "Home", "home"], ["#/scenarios", "Scenarios", "scenarios"], ["#/build", "Build your own", "build"], ["#/my", "My runs", "my"]];
-  return h("nav", { class: "mainnav", "aria-label": "Main" }, items.map(([href, label, name]) =>
-    h("a", { href, class: "navlink" + (r.name === name || (name === "my" && r.name === "run") ? " on" : ""), "aria-current": r.name === name ? "page" : null }, label)));
+  const item = (href, icon, label, on) => h("a", { href, class: "slink" + (on ? " on" : ""), "aria-current": on ? "page" : null },
+    h("span", { class: "sicon", "aria-hidden": "true" }, icon), label);
+  const inRun = r.name === "run" && app.run;
+  return [
+    h("a", { class: "brand", href: "#/", title: "Home" }, h("span", { class: "mark" }, "UPS"),
+      h("span", { class: "bname" }, h("strong", null, "UPS"), h("small", null, "Universal Project Simulator"))),
+    h("nav", { class: "snav", "aria-label": "Main" },
+      item("#/", "◈", "Home", r.name === "home"),
+      item("#/scenarios", "▦", "Scenarios", r.name === "scenarios" || r.name === "setup"),
+      item("#/build", "✚", "Build your own", r.name === "build"),
+      item("#/my", "⟲", "My runs", r.name === "my")),
+    inRun ? h("div", { class: "sgroup" },
+      h("div", { class: "slabel" }, "Current run"),
+      h("div", { class: "srun" }, h("strong", null, app.run.project ? app.run.project.name : app.run.title),
+        h("span", { class: "muted small" }, app.run.status === "complete" ? "Finished" : `Day ${app.run.day}`)),
+      h("nav", { class: "snav sub", "aria-label": "Run pages" }, runPages(app.run).map(([id, label]) =>
+        item(runHash(id), RUN_ICONS[id] || "•", label.replace(/^[^A-Za-z]+/, ""), r.page === id)))) :
+      (app.run ? h("div", { class: "sgroup" }, h("div", { class: "slabel" }, "Current run"),
+        item(runHash("play"), "▶", app.run.project ? app.run.project.name : app.run.title, false)) : null),
+    h("div", { class: "sfoot" },
+      h("a", { class: "btnlink newproj", href: "#/build" }, "+ New project"),
+      item("#/privacy", "🔒", "Privacy & data", r.name === "privacy"),
+      h("div", { class: "team" }, "ECE Team G5.1")),
+  ];
 }
 
 // ---------- home ----------
@@ -543,7 +689,8 @@ function runRow(r) {
     h("span", { class: "grow" }, h("strong", null, r.title), " ",
       h("span", { class: "badge " + (r.status === "complete" ? "ok" : "") }, r.status === "complete" ? "finished" : "day " + r.day),
       h("span", { class: "muted small" }, `  health ${r.score}/100`)),
-    link(`#/run/${r.runId}` + (r.status === "complete" ? "/report" : ""), r.status === "complete" ? "View report" : "Continue", r.status === "complete" ? "secondary" : ""));
+    link(`#/run/${r.runId}` + (r.status === "complete" ? "/report" : ""), r.status === "complete" ? "View report" : "Continue", r.status === "complete" ? "secondary" : ""),
+    app.route && app.route.name === "my" ? h("button", { class: "danger small-btn", onclick: () => deleteRun(r.runId, r.title) }, "Delete") : null);
 }
 
 // ---------- scenarios ----------
@@ -663,9 +810,8 @@ function runPages(r) {
 }
 function runScreen() {
   const r = app.run, page = app.route.page, p = r.project, blocked = r.status !== "running";
-  const pages = runPages(r);
   const bodies = {
-    play: playPage, tasks: () => tasksTab(p), team: () => teamTab(p), budget: () => budgetTab(r), risks: () => risksTab(p),
+    play: playPage, tasks: () => h("div", null, gantt(r), tasksTab(p)), team: () => teamTab(p), budget: () => budgetTab(r), risks: () => risksTab(p),
     timeline: timelinePage, log: logPage, advisor: advisorPage, report: reportPage, replay: replayScreen,
   };
   const body = (p || !["tasks", "team", "budget", "risks"].includes(page)) && bodies[page] ? bodies[page](r) : playPage(r);
@@ -677,8 +823,6 @@ function runScreen() {
       h("button", { class: "secondary", disabled: blocked, onclick: () => advance({ days: 1 }) }, "+1 day"),
       h("button", { class: "secondary", disabled: blocked, onclick: () => advance({ days: 7 }) }, "+7 days"),
       h("button", { class: "danger small-btn", onclick: resetRun }, "Reset")),
-    page === "replay" ? null : h("nav", { class: "tabs", "aria-label": "Run pages" }, pages.map(([id, label]) =>
-      h("a", { href: runHash(id), class: "tab" + (page === id ? " on" : ""), "aria-current": page === id ? "page" : null }, label))),
     body);
 }
 function playPage(r) {
@@ -715,13 +859,21 @@ function advisorPage() {
   return h("div", { class: "card" }, h("h2", null, "Advisor"), adviceView(app.advice),
     h("button", { class: "secondary", onclick: loadAdvice }, "Refresh advice"));
 }
+function printHeader(r) {
+  return h("div", { class: "printonly printhead" },
+    h("div", null, h("strong", null, "UPS · Universal Project Simulator"), " · ECE Team G5.1"),
+    h("h1", null, "Final report: " + (r.project ? r.project.name : r.title)),
+    h("div", { class: "muted" }, `${app.info ? app.info.title : r.title} · generated ${new Date().toLocaleString()}`),
+    h("div", { class: "muted small" }, "Training simulator, not a forecast. Outcomes illustrate trade-offs under the scenario's stated assumptions."));
+}
 function reportPage(r) {
   if (r.status !== "complete" || !app.summary) {
     return h("div", { class: "card" }, h("h2", null, "Final report"),
       h("p", null, "The report appears when the project finishes."), link(runHash("play"), "Back to the game"));
   }
   const s = app.summary;
-  return h("div", null,
+  return h("div", { class: "report" },
+    printHeader(r),
     s.evaluation ? evaluationCard(s.evaluation) : null,
     h("div", { class: "grid two" },
       h("div", { class: "card" }, h("h2", null, "Overall"),
@@ -735,10 +887,14 @@ function reportPage(r) {
       h("div", { class: "mlabel" }, m.label),
       h("div", { class: "mvalue" }, m.startValue, " → ", m.value),
       h("span", { class: "badge " + m.level }, m.level)))),
-    h("div", { class: "bar" },
+    h("div", { class: "bar noprint" },
+      h("button", { onclick: () => window.print(), title: "Opens the print window: choose 'Save as PDF'" }, "⬇ Download PDF report"),
       h("button", { class: "secondary", onclick: startReplay }, "Replay"),
       h("button", { class: "danger", onclick: resetRun }, "Reset and play again"),
-      link("#/scenarios", "Choose another scenario", "secondary")));
+      link("#/scenarios", "Choose another scenario", "secondary")),
+    h("div", { class: "printonly" },
+      app.advice ? h("div", { class: "card" }, h("h2", null, "Advisor's review"), adviceView(app.advice)) : null,
+      app.history.length ? h("div", { class: "card" }, h("h2", null, "What happened, day by day"), h("ul", { class: "plain" }, app.history.map(entryView))) : null));
 }
 
 function evaluationCard(ev) {
@@ -773,24 +929,55 @@ function replayScreen() {
     })));
 }
 
+// ---------- privacy & data ----------
+function privacyScreen() {
+  const r = (app.meta && app.meta.retention) || {};
+  const days = r.runExpiresAfterMinutes ? Math.round(r.runExpiresAfterMinutes / 1440) : null;
+  const sec = (title, items) => h("div", { class: "card" }, h("h2", null, title), h("ul", { class: "bullets" }, items.map((x) => h("li", null, x))));
+  return h("div", null,
+    h("div", { class: "section-head" }, h("h2", null, "Privacy & data"), h("p", null, "Plain-language summary for students and teachers")),
+    h("div", { class: "notice" }, "UPS is a training simulator, not a forecast. Results show trade-offs under each scenario's assumptions; they do not predict real projects."),
+    h("div", { class: "grid two" },
+      sec("What we do not collect", [
+        "No accounts, no names, no email addresses, no passwords.",
+        "No advertising, analytics or tracking cookies.",
+        "Runs are anonymous: each one is identified only by a long random code."]),
+      sec("What the server stores", [
+        `Your runs: the scenario, the settings you chose and the list of actions you took. ${r.persistent ? "They are saved in a database file on the server." : "They are kept in the server's memory only."}`,
+        days ? `A run is deleted after ${days} day(s) without activity, when you delete it, or ${r.persistent ? "when you press Delete on My runs" : "when the server restarts"}.` : "Runs are deleted after a period without activity, or when you delete them.",
+        `At most ${r.maxStoredRuns || 500} runs are kept; the oldest are removed first.`,
+        "Saved settings and custom projects you build: kept until someone deletes them."]),
+      sec("What stays in your browser", [
+        "A list of the run codes started in this browser, so My runs can show them. Clearing your browser data removes this list.",
+        "If the server needs an access code, it is kept only until you close the tab."]),
+      sec("What is shared with other users", [
+        "Custom projects and saved settings are visible to everyone using this server, and anyone can edit or delete them.",
+        "Runs are private to whoever has their code (the link). Do not share a run link you want to keep private.",
+        "Please do not type personal information (real names, phone numbers, health data) into project names or descriptions."])),
+    h("div", { class: "card" }, h("h2", null, "Deleting your data"),
+      h("p", null, "Go to ", h("a", { href: "#/my" }, "My runs"), " and press Delete on any run. Custom projects can be deleted from their card on the Scenarios page (More → Delete)."),
+      h("p", { class: "muted small" }, "If UPS is hosted on a free plan, the server may also wipe saved runs and custom projects whenever it restarts. Full details: docs/DATA_RETENTION.md in the project repository.")));
+}
+
 // ---------- render ----------
 function render() {
   const root = document.getElementById("app");
   const r = app.route || { name: "home" };
-  const parts = [navBar()];
+  const parts = [];
   if (app.error) parts.push(h("div", { class: "error", role: "alert" }, app.error));
   if (r.name === "build" && app.builder) parts.push(builderScreen());
   else if (r.name === "setup" && app.setup) parts.push(setupScreen());
   else if (r.name === "scenarios") parts.push(scenariosScreen());
   else if (r.name === "my") parts.push(myScreen());
+  else if (r.name === "privacy") parts.push(privacyScreen());
   else if (r.name === "run" && app.run) parts.push(runScreen());
   else parts.push(homeScreen());
   root.replaceChildren(...parts);
+  const side = document.getElementById("side");
+  if (side) side.replaceChildren(...sideBar().filter(Boolean));
 }
 
 async function init() {
-  const logo = document.querySelector(".top h1");
-  if (logo) { logo.title = "Home"; logo.addEventListener("click", () => go("#/")); }
   window.addEventListener("hashchange", route);
   try {
     const [list, meta] = await Promise.all([api("GET", "/scenarios"), api("GET", "/meta")]);

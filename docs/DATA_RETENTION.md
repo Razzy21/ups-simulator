@@ -12,6 +12,7 @@
 | Access token, if enabled | Environment variable on the server | Not stored by the app; the browser keeps it in `sessionStorage` until the tab closes |
 | Scenario files | `scenarios/` in the repo | Part of the code |
 
+- The same information is shown to students inside the app on the **Privacy & data** page, and runs can be deleted from **My runs**.
 - No accounts, names or emails are collected. Runs are anonymous and identified only by a random 128-bit id. A project name is whatever the player types, so ask players not to type personal data.
 - There is no endpoint that lists every run: `GET /api/runs` only returns runs whose ids the caller already has.
 - To keep nothing on disk (for example a public demo), set `UPS_DB_PATH=:memory:`; runs are then lost on restart, as before.

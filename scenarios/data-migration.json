@@ -13,6 +13,7 @@
     "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
     "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
     "Low morale slows the team down: productivity falls as the morale measure drops.",
+    "Some choices have follow-up consequences later in the project, and some prevent later problems.",
     "Budget EUR 76,000 for a team of six. Quality target 75."
   ],
   "project": {
@@ -444,6 +445,53 @@
         ]
       },
       "risk": "rollback-gap"
+    },
+    {
+      "id": "mapping-errors",
+      "day": 24,
+      "title": "Mapping errors show up in the dry run",
+      "description": "The tables you skipped come back to bite: several fields map to the wrong place.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -5
+        }
+      ],
+      "impacts": {
+        "delays": [
+          {
+            "task": "cleansing",
+            "days": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "cutover-glitch",
+      "day": 24,
+      "title": "Cutover glitch with no way back",
+      "description": "A load step fails during cutover, and there is no tested rollback.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -6
+        },
+        {
+          "measure": "morale",
+          "delta": -3
+        }
+      ],
+      "impacts": {
+        "cost": 3000,
+        "delays": [
+          {
+            "task": "cutover",
+            "days": 1
+          }
+        ]
+      }
     }
   ],
   "decisions": [
@@ -502,7 +550,13 @@
                 "days": 2
               }
             ]
-          }
+          },
+          "triggers": [
+            {
+              "event": "mapping-errors",
+              "afterDays": 8
+            }
+          ]
         },
         {
           "id": "vendor-workshop",
@@ -853,7 +907,13 @@
                 "days": -2
               }
             ]
-          }
+          },
+          "triggers": [
+            {
+              "event": "cutover-glitch",
+              "afterDays": 2
+            }
+          ]
         },
         {
           "id": "extend-window",

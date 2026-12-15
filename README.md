@@ -19,7 +19,7 @@ source .venv/bin/activate         # Mac / Linux
 # 2. Install the packages (once)
 pip install -r requirements.txt
 
-# 3. Run the tests (should say "188 passed")
+# 3. Run the tests (should say "199 passed")
 pytest
 
 # 4. Start the app
@@ -64,6 +64,10 @@ Scenarios are the recipes: plain text files in `scenarios/`.
 | Risks: register with likelihood x impact, mitigation, which risks materialised | Risks tab |
 | Performance: progress vs plan, earned value, SPI, CPI, productivity, utilisation | Budget & KPIs tab |
 | Decisions: options with trade-offs, and a forecast for each option before you choose | Decision panel |
+| Branching: a choice can trigger a follow-up event later, or prevent a later problem | Scenario files (`triggers`, `cancels`, `conditional`), builder |
+| Domino effects: every event and decision shows which tasks moved, the new finish day, cost and quality | Play page and Log |
+| Gantt chart: plan vs forecast bars, dependencies, critical path, today, deadline and your decision days | Tasks page |
+| PDF report and a privacy page for students | Report page (Download PDF), Privacy & data page |
 | Unexpected events: supplier delays, failures, absences, budget cuts, regulation | Scenario files |
 | Forecasts: finish day, final cost, quality, and chance of success | Forecast card, `Simulation.forecast()` |
 | Final evaluation and "what could have been done better" | Final report |
@@ -125,7 +129,7 @@ There are nine ready-made scenarios, each one a plain JSON file, covering softwa
 | Mobile app release | Software | `scenarios/mobile-app-release.json` | 21 days | EUR 84,000 |
 | Smart EV battery module | Hardware manufacturing | `scenarios/ev-battery-module.json` | 30 days | EUR 115,000 |
 | New university laboratory | Campus infrastructure | `scenarios/campus-lab-build.json` | 35 days | EUR 150,000 |
-| Mobile banking app | Software | `scenarios/mobile-banking-app.json` | 30 days | EUR 127,000 |
+| Mobile banking app | Software | `scenarios/mobile-banking-app.json` | 30 days | EUR 116,000 |
 | Wearable heart monitor | Hardware (medical) | `scenarios/wearable-heart-monitor.json` | 32 days | EUR 102,000 |
 | Solar panels on the sports hall | Campus infrastructure | `scenarios/campus-solar-install.json` | 28 days | EUR 97,000 |
 | Student tech conference | Event | `scenarios/student-tech-conference.json` | 26 days | EUR 68,000 |
@@ -219,6 +223,6 @@ Run one process only (live runs are cached in its memory): `python -m ups.api.ma
 
 ## Project status
 
-Built: simulation core, project model (tasks, budget, team, resources, risks), forecasts and success probability, strategy comparison, rule-based advisor, custom and saved projects, SQLite storage, API, dashboard, run log, final evaluation, replay and reset, nine scenarios (software, hardware, infrastructure and events), a scenario builder so users can bring their own projects, an event generator, validation and security checks, and 188 automated tests.
+Built: simulation core, project model (tasks, budget, team, resources, risks), forecasts and success probability, strategy comparison, rule-based advisor, custom and saved projects, SQLite storage, API, dashboard, run log, final evaluation, replay and reset, nine scenarios (software, hardware, infrastructure and events), a scenario builder so users can bring their own projects, an event generator, validation and security checks, branching decisions, a Gantt chart with domino effects, a PDF report, a privacy page, and 199 automated tests.
 
 Still to do: rehearse the demo, test with outside users, choose where to host it, and decide whether access controls are needed.

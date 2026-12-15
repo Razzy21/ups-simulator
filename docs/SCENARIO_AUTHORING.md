@@ -74,3 +74,29 @@ After editing numbers, play every combination of choices and count how often the
 Users can make scenarios in the app instead: **Create your own project** on the first screen. The builder writes the same JSON format, checks it with the same rules, and can download it as a file. A downloaded file can be dropped into `scenarios/` to make it a built-in scenario.
 
 **Generate events from my risks** (`ups/core/builder.py`) picks the highest-scoring risks, places one event per risk across the plan, aims it at a task that is running on that day, and adds a decision with three options. The size of each event's delay and cost grows with the risk's impact. The "Variation" number changes the set; the same number always gives the same events.
+
+
+## Decisions that change the future
+
+An option can make a later event happen, or stop one from happening.
+
+```json
+"events": [
+  { "id": "audit-finds-more", "day": 30, "conditional": true,
+    "title": "Audit finds more holes in the login", "description": "...",
+    "effects": [ { "measure": "quality", "delta": -6 } ],
+    "impacts": { "delays": [ { "task": "audit", "days": 3 } ] } }
+],
+"options": [
+  { "id": "quick-patch", "label": "Patch it quickly", "...": "...",
+    "triggers": [ { "event": "audit-finds-more", "afterDays": 5 } ] },
+  { "id": "rent-env", "label": "Rent a cloud test environment", "...": "...",
+    "cancels": [ "bug-wave" ] }
+]
+```
+
+- `conditional: true` means the event only happens when an option triggers it. Its `day` is used only if `afterDays` is left out.
+- `afterDays` counts from the day of the decision.
+- `cancels` lists scheduled events that this choice prevents.
+- The validator rejects triggers that point at non-conditional events, and conditional events that nothing can trigger.
+- In the log, a triggered event is labelled "because of your day N choice".

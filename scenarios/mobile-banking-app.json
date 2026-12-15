@@ -13,12 +13,13 @@
     "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
     "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
     "Low morale slows the team down: productivity falls as the morale measure drops.",
-    "Budget EUR 127,000 for a team of 8. Quality target 68."
+    "Some choices have follow-up consequences later in the project, and some prevent later problems.",
+    "Budget EUR 116,000 for a team of 8. Quality target 68."
   ],
   "project": {
     "type": "software",
     "currency": "EUR",
-    "budget": 127000,
+    "budget": 116000,
     "qualityTarget": 68,
     "team": [
       {
@@ -481,6 +482,47 @@
           }
         ]
       }
+    },
+    {
+      "id": "audit-finds-more",
+      "day": 30,
+      "title": "Audit finds more holes in the login",
+      "description": "The external auditor finds two more ways around the quick patch.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -6
+        }
+      ],
+      "impacts": {
+        "delays": [
+          {
+            "task": "audit",
+            "days": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "client-escalates",
+      "day": 30,
+      "title": "The bank escalates the missing flow",
+      "description": "The bank's director is unhappy that the new flow was postponed and withholds a payment.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "morale",
+          "delta": -3
+        },
+        {
+          "measure": "budget",
+          "delta": -2
+        }
+      ],
+      "impacts": {
+        "budgetChange": -3000
+      }
     }
   ],
   "decisions": [
@@ -562,6 +604,12 @@
           ],
           "resolves": [
             "client-change"
+          ],
+          "triggers": [
+            {
+              "event": "client-escalates",
+              "afterDays": 8
+            }
           ]
         }
       ]
@@ -627,7 +675,10 @@
                 "delta": 2
               }
             ]
-          }
+          },
+          "cancels": [
+            "bug-wave"
+          ]
         },
         {
           "id": "share-slot",
@@ -818,7 +869,13 @@
                 "days": -2
               }
             ]
-          }
+          },
+          "triggers": [
+            {
+              "event": "audit-finds-more",
+              "afterDays": 5
+            }
+          ]
         }
       ]
     },
