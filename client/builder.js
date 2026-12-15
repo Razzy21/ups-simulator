@@ -15,9 +15,9 @@ function openBuilder(data, mode, editId) {
   for (const k of ["team", "tasks", "resources", "risks"]) d.project[k] = d.project[k] || [];
   d.events = d.events || []; d.decisions = d.decisions || []; d.milestones = d.milestones || [];
   app.builder = { data: d, mode, editId: editId || null, tab: "basics", plan: null, check: null, genCount: 5, genSeed: 1, saved: null };
-  app.error = null; app.mode = "builder";
-  render();
-  window.scrollTo(0, 0);
+  app.error = null;
+  if (location.hash !== "#/build") location.hash = "#/build";   // route() shows the builder
+  else { app.route = { name: "build" }; render(); window.scrollTo(0, 0); }
 }
 const newScenario = () => act(async () => { openBuilder((await api("GET", "/scenario-tools/new-draft")).scenario, "new"); });
 const editScenario = (id) => act(async () => { openBuilder((await api("GET", `/scenarios/${id}/source`)).scenario, "edit", id); });
