@@ -13,6 +13,7 @@
     "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
     "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
     "Low morale slows the team down: productivity falls as the morale measure drops.",
+    "Some choices have follow-up consequences later in the project, and some prevent later problems.",
     "Budget EUR 150,000 for a team of eight. Quality target 70."
   ],
   "project": {
@@ -520,6 +521,58 @@
       "impacts": {
         "budgetChange": -12000
       }
+    },
+    {
+      "id": "asbestos-air-test",
+      "day": 35,
+      "title": "Sealed asbestos fails an air test",
+      "description": "The temporary seal leaks. The area must be cleaned properly after all.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -5
+        },
+        {
+          "measure": "morale",
+          "delta": -2
+        }
+      ],
+      "impacts": {
+        "cost": 3000,
+        "delays": [
+          {
+            "task": "fit-out",
+            "days": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "inspection-rejects",
+      "day": 35,
+      "title": "Inspector rejects the patched wiring",
+      "description": "The official inspection spots the patch and refuses to sign off.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -4
+        },
+        {
+          "measure": "schedule",
+          "delta": -3
+        }
+      ],
+      "impacts": {
+        "cost": 1000,
+        "delays": [
+          {
+            "task": "inspection",
+            "days": 2
+          }
+        ]
+      }
     }
   ],
   "decisions": [
@@ -747,7 +800,13 @@
           ],
           "impacts": {
             "cost": 1500
-          }
+          },
+          "triggers": [
+            {
+              "event": "asbestos-air-test",
+              "afterDays": 8
+            }
+          ]
         },
         {
           "id": "request-contingency",
@@ -970,7 +1029,13 @@
                 "days": -2
               }
             ]
-          }
+          },
+          "triggers": [
+            {
+              "event": "inspection-rejects",
+              "afterDays": 4
+            }
+          ]
         }
       ]
     },

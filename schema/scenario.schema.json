@@ -219,6 +219,10 @@
         },
         "impacts": {
           "$ref": "#/$defs/impacts"
+        },
+        "conditional": {
+          "type": "boolean",
+          "description": "Only happens if a decision triggers it."
         }
       }
     },
@@ -283,6 +287,34 @@
         },
         "impacts": {
           "$ref": "#/$defs/impacts"
+        },
+        "triggers": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "event"
+            ],
+            "properties": {
+              "event": {
+                "$ref": "#/$defs/slug"
+              },
+              "afterDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 120
+              }
+            }
+          }
+        },
+        "cancels": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/slug"
+          }
         }
       }
     },

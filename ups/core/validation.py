@@ -124,7 +124,35 @@ def _semantic_issues(d: dict) -> list[dict]:
             else:
                 signatures[sig] = opt["id"]
 
+    issues += _branching_issues(d)
     issues += _project_issues(d)
+    return issues
+
+
+def _branching_issues(d: dict) -> list[dict]:
+    """Checks for decisions that trigger or cancel later events."""
+    issues: list[dict] = []
+    events = {e["id"]: e for e in d["events"]}
+    triggered: set[str] = set()
+    for i, dec in enumerate(d["decisions"]):
+        for j, opt in enumerate(dec["options"]):
+            path = f"decisions[{i}].options[{j}]"
+            for k, t in enumerate(opt.get("triggers", [])):
+                ev = events.get(t["event"])
+                if ev is None:
+                    issues.append({"path": f"{path}.triggers[{k}].event", "message": f"unknown event '{t['event']}'"})
+                elif not ev.get("conditional"):
+                    issues.append({"path": f"{path}.triggers[{k}].event",
+                                   "message": f"event '{t['event']}' must be marked conditional to be triggered by a decision"})
+                else:
+                    triggered.add(t["event"])
+            for k, c in enumerate(opt.get("cancels", [])):
+                if c not in events:
+                    issues.append({"path": f"{path}.cancels[{k}]", "message": f"unknown event '{c}'"})
+    for i, e in enumerate(d["events"]):
+        if e.get("conditional") and e["id"] not in triggered:
+            issues.append({"path": f"events[{i}].conditional",
+                           "message": "a conditional event must be triggered by at least one decision option, or it can never happen"})
     return issues
 
 

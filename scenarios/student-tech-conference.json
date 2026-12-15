@@ -13,6 +13,7 @@
     "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
     "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
     "Low morale slows the team down: productivity falls as the morale measure drops.",
+    "Some choices have follow-up consequences later in the project, and some prevent later problems.",
     "Budget EUR 68,000 for a team of 7. Quality target 64."
   ],
   "project": {
@@ -474,6 +475,52 @@
           }
         ]
       }
+    },
+    {
+      "id": "crowding",
+      "day": 26,
+      "title": "Rooms overcrowded at the rehearsal",
+      "description": "The smaller rooms cannot hold the expected crowd; the layout must be redone.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -4
+        }
+      ],
+      "impacts": {
+        "delays": [
+          {
+            "task": "rehearsal",
+            "days": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "price-backlash",
+      "day": 26,
+      "title": "Students complain about ticket prices",
+      "description": "Student groups post about the price rise; sales slow down.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "morale",
+          "delta": -2
+        },
+        {
+          "measure": "quality",
+          "delta": -2
+        }
+      ],
+      "impacts": {
+        "delays": [
+          {
+            "task": "marketing-campaign",
+            "days": 1
+          }
+        ]
+      }
     }
   ],
   "decisions": [
@@ -527,7 +574,13 @@
           ],
           "impacts": {
             "budgetChange": 3000
-          }
+          },
+          "triggers": [
+            {
+              "event": "price-backlash",
+              "afterDays": 4
+            }
+          ]
         },
         {
           "id": "cut-catering",
@@ -792,7 +845,13 @@
                 "days": 1
               }
             ]
-          }
+          },
+          "triggers": [
+            {
+              "event": "crowding",
+              "afterDays": 4
+            }
+          ]
         },
         {
           "id": "negotiate-exam",

@@ -13,6 +13,7 @@
     "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
     "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
     "Low morale slows the team down: productivity falls as the morale measure drops.",
+    "Some choices have follow-up consequences later in the project, and some prevent later problems.",
     "Budget EUR 97,000 for a team of 7. Quality target 70."
   ],
   "project": {
@@ -513,6 +514,47 @@
           }
         ]
       }
+    },
+    {
+      "id": "second-slip",
+      "day": 28,
+      "title": "Another slip on the roof",
+      "description": "Without a proper review, another installer slips. Work stops again.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "morale",
+          "delta": -5
+        },
+        {
+          "measure": "quality",
+          "delta": -2
+        }
+      ],
+      "impacts": {
+        "absences": [
+          {
+            "member": "inst-1",
+            "days": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "grant-audit",
+      "day": 28,
+      "title": "Grant auditor flags reduced capacity",
+      "description": "The green-energy grant requires full capacity. Part of the grant is withheld.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "budget",
+          "delta": -4
+        }
+      ],
+      "impacts": {
+        "budgetChange": -4000
+      }
     }
   ],
   "decisions": [
@@ -926,6 +968,12 @@
           ],
           "resolves": [
             "near-miss"
+          ],
+          "triggers": [
+            {
+              "event": "second-slip",
+              "afterDays": 3
+            }
           ]
         },
         {
@@ -1036,7 +1084,13 @@
                 "days": -2
               }
             ]
-          }
+          },
+          "triggers": [
+            {
+              "event": "grant-audit",
+              "afterDays": 2
+            }
+          ]
         }
       ]
     }

@@ -33,7 +33,8 @@ def test_scenario_plays_to_completion(sid):
             assert sim.project.finished and sim.day == max(sc.duration_days, sim.project.finish_day)
         else:
             assert sim.day == sc.duration_days
-        assert sim.decisions_made == len(sc.decisions)
+        asked = sum(1 for e in sim.history if e["type"] == "event" and e["decisionRequired"])
+        assert sim.decisions_made == asked <= len(sc.decisions)   # some choices cancel later decisions
         assert all(sc.measure(m).min <= v <= sc.measure(m).max for m, v in sim.values.items())
 
 

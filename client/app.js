@@ -76,16 +76,79 @@ async function api(method, path, body) {
   return data;
 }
 
+
+// ---------- navigation (one page per job; the address bar holds the page) ----------
+function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+const runHash = (page) => `#/run/${app.run.runId}` + (page && page !== "play" ? "/" + page : "");
+function parseHash() {
+  const parts = (location.hash.replace(/^#\/?/, "") || "").split("/").filter(Boolean);
+  if (!parts.length) return { name: "home" };
+  if (parts[0] === "scenarios") return { name: "scenarios" };
+  if (parts[0] === "my") return { name: "my" };
+  if (parts[0] === "build") return { name: "build" };
+  if (parts[0] === "privacy") return { name: "privacy" };
+  if (parts[0] === "setup" && parts[1]) return { name: "setup", id: parts[1] };
+  if (parts[0] === "run" && /^[0-9a-f]{32}$/.test(parts[1] || "")) return { name: "run", id: parts[1], page: parts[2] || "play" };
+  return { name: "home" };
+}
+async function ensureRun(id) {
+  if (app.run && app.run.runId === id) return;
+  const run = await api("GET", "/runs/" + id);
+  app.info = await api("GET", "/scenarios/" + run.scenarioId);
+  app.prev = null; app.run = null; app.advice = null; app.summary = null; app.history = []; app.notice = null;
+  setRun(run);
+  remember(id);
+}
+async function route() {
+  const r = parseHash(), prev = app.route;
+  if (prev && prev.name === "build" && r.name !== "build" && app.builder) {
+    if (!confirm("Leave the builder? Unsaved changes are lost.")) { history.replaceState(null, "", "#/build"); return; }
+    app.builder = null;
+  }
+  stopReplay();
+  app.error = null;
+  app.route = r;
+  try {
+    if (r.name === "home" || r.name === "my") await loadLists();
+    if (r.name === "scenarios") app.scenarios = (await api("GET", "/scenarios")).scenarios;
+    if (r.name === "build" && !app.builder) { openBuilder((await api("GET", "/scenario-tools/new-draft")).scenario, "new"); return; }
+    if (r.name === "setup" && (!app.setup || app.setup.info.id !== r.id)) {
+      const info = await api("GET", "/scenarios/" + r.id);
+      app.setup = { info, values: { name: info.title, budget: info.project ? info.project.budget : null,
+        deadlineDays: info.durationDays, qualityTarget: info.project ? info.project.qualityTarget : null,
+        complexity: "medium", teamSize: info.project ? info.project.team.length : null } };
+    }
+    if (r.name === "run") {
+      await ensureRun(r.id);
+      const id = app.run.runId;
+      if (r.page === "log") app.history = (await api("GET", `/runs/${id}/history`)).entries;
+      if (r.page === "advisor" && !app.advice) app.advice = await api("GET", `/runs/${id}/advice`);
+      if (r.page === "report") {
+        if (app.run.status === "complete") {
+          app.summary = await api("GET", `/runs/${id}/summary`);
+          if (!app.advice) app.advice = await api("GET", `/runs/${id}/advice`);
+          app.history = (await api("GET", `/runs/${id}/history`)).entries;
+        }
+      }
+      if (r.page === "replay") { app.frames = (await api("GET", `/runs/${id}/replay`)).frames; app.replayStep = 0; playReplay(); }
+    }
+  } catch (e) {
+    app.error = e.message;
+    if (e.code === "run_not_found") { forget(r.id); app.run = null; app.route = { name: "my" }; try { await loadLists(); } catch (_) { /* ignore */ } }
+  }
+  render();
+  window.scrollTo(0, 0);
+}
+
+// ---------- actions ----------
 async function act(fn) {
   app.error = null;
   try { await fn(); } catch (e) {
     app.error = e.message;
-    if (e.code === "run_not_found") { stopReplay(); if (app.run) forget(app.run.runId); app.run = null; app.mode = "picker"; }
+    if (e.code === "run_not_found") { if (app.run) forget(app.run.runId); app.run = null; go("#/my"); return; }
   }
   render();
 }
-
-// ---------- actions ----------
 function setRun(run) {
   app.prev = app.run ? Object.fromEntries(app.run.measures.map((m) => [m.id, m.value])) : null;
   app.run = run;
@@ -93,23 +156,15 @@ function setRun(run) {
 }
 async function enterRun(run) {
   app.info = await api("GET", "/scenarios/" + run.scenarioId);
-  app.prev = null; app.run = null; app.advice = null;
+  app.prev = null; app.run = null; app.advice = null; app.summary = null; app.notice = null;
   setRun(run);
   remember(run.runId);
-  app.notice = null; app.tab = "overview";
-  app.mode = run.status === "complete" ? "dashboard" : "dashboard";
-  if (run.status === "complete") await afterChange();
+  go(runHash(run.status === "complete" ? "report" : "play"));
 }
 const start = (id) => act(async () => { await enterRun(await api("POST", "/runs", { scenarioId: id })); });
 const startProject = (pid) => act(async () => { await enterRun(await api("POST", "/runs", { projectId: pid })); });
-const resume = (rid) => act(async () => { await enterRun(await api("GET", "/runs/" + rid)); });
-const customise = (id) => act(async () => {
-  const info = await api("GET", "/scenarios/" + id);
-  app.setup = { info, values: { name: info.title, budget: info.project ? info.project.budget : null,
-    deadlineDays: info.durationDays, qualityTarget: info.project ? info.project.qualityTarget : null,
-    complexity: "medium", teamSize: info.project ? info.project.team.length : null } };
-  app.mode = "setup";
-});
+const resume = (rid) => go(`#/run/${rid}`);
+const customise = (id) => go(`#/setup/${id}`);
 function readSetup() {
   const v = {};
   const val = (id) => document.getElementById(id).value.trim();
@@ -130,11 +185,10 @@ const saveProject = () => act(async () => {
   const settings = readSetup();
   const p = await api("POST", "/projects", { name: settings.name || app.setup.info.title, scenarioId: app.setup.info.id, settings });
   app.projects = (await api("GET", "/projects")).projects;
-  app.notice = null;
   await enterRun(await api("POST", "/runs", { projectId: p.projectId }));
 });
 const deleteProject = (pid) => {
-  if (!confirm("Delete this saved project? Runs already started are kept.")) return;
+  if (!confirm("Delete these saved settings? Runs already started are kept.")) return;
   act(async () => { await api("DELETE", "/projects/" + pid); app.projects = (await api("GET", "/projects")).projects; });
 };
 const advance = (body) => act(async () => {
@@ -152,26 +206,26 @@ const decide = (pd, optionId) => act(async () => {
   await afterChange();
 });
 const compare = () => act(async () => { app.preview = (await api("GET", `/runs/${app.run.runId}/decisions/preview`)).options; });
-const loadAdvice = () => act(async () => { app.advice = await api("GET", `/runs/${app.run.runId}/advice`); app.tab = "advisor"; });
+const loadAdvice = () => act(async () => { app.advice = await api("GET", `/runs/${app.run.runId}/advice`); });
 async function afterChange() {
-  app.advice = null;
-  if (app.run.status === "complete") {
-    app.summary = await api("GET", `/runs/${app.run.runId}/summary`);
-    app.history = (await api("GET", `/runs/${app.run.runId}/history`)).entries;
-    app.advice = await api("GET", `/runs/${app.run.runId}/advice`);
-    app.mode = "summary";
-  }
+  app.advice = null; app.summary = null;
+  if (app.run.status === "complete") go(runHash("report"));
 }
 const resetRun = () => {
   if (!confirm("Reset this run? Your progress and log will be cleared.")) return;
-  stopReplay();
-  act(async () => { setRun(await api("POST", `/runs/${app.run.runId}/reset`)); app.prev = null; app.notice = null; app.advice = null; app.mode = "dashboard"; });
+  act(async () => { setRun(await api("POST", `/runs/${app.run.runId}/reset`)); app.prev = null; app.notice = null; app.advice = null; app.summary = null; go(runHash("play")); });
 };
-const showLog = () => act(async () => { app.history = (await api("GET", `/runs/${app.run.runId}/history`)).entries; app.mode = "log"; });
-const startReplay = () => act(async () => {
-  app.frames = (await api("GET", `/runs/${app.run.runId}/replay`)).frames;
-  app.replayStep = 0; app.mode = "replay"; playReplay();
-});
+const showLog = () => go(runHash("log"));
+const deleteRun = (rid, title) => {
+  if (!confirm(`Delete the run "${title}"? This cannot be undone.`)) return;
+  act(async () => {
+    await api("DELETE", "/runs/" + rid);
+    forget(rid);
+    if (app.run && app.run.runId === rid) app.run = null;
+    await loadLists();
+  });
+};
+const startReplay = () => go(runHash("replay"));
 function playReplay() {
   stopReplay();
   app.timer = setInterval(() => {
@@ -180,12 +234,8 @@ function playReplay() {
   }, 1600);
 }
 function stopReplay() { if (app.timer) { clearInterval(app.timer); app.timer = null; } }
-function backToPicker() {
-  stopReplay(); app.mode = "picker"; app.run = null; app.setup = null;
-  act(loadLists);
-}
-const goto = (mode) => { stopReplay(); app.mode = mode; render(); };
-const setTab = (t) => { app.tab = t; if (t === "advisor" && !app.advice) loadAdvice(); else render(); };
+function backToPicker() { app.builder = null; go("#/scenarios"); }
+const setTab = (t) => go(runHash(t));
 
 async function loadLists() {
   const ids = rememberedIds();
@@ -241,7 +291,17 @@ function timeline(run) {
     el.style.left = (ms.day / span) * 100 + "%";
     track.append(el);
   });
+  decisionDays(run).forEach((d) => {
+    const el = h("div", { class: "decmark", title: `Day ${d.day}: ${d.labels.join("; ")}` }, "⚡");
+    el.style.left = (d.day / span) * 100 + "%";
+    track.append(el);
+  });
   return track;
+}
+function decisionDays(run) {
+  const byDay = {};
+  for (const d of run.decisionDays || []) (byDay[d.day] = byDay[d.day] || []).push(d.label);
+  return Object.entries(byDay).map(([day, labels]) => ({ day: Number(day), labels }));
 }
 
 function lineChart(series, span, lines, label) {
@@ -263,9 +323,13 @@ function lineChart(series, span, lines, label) {
 
 function chart(run) {
   const span = run.horizonDays || run.durationDays;
-  return h("div", null,
-    lineChart(run.series, span, run.measures.map((m) => ({ min: m.min, max: m.max, get: (p) => p.values[m.id] })), "Measures over time"),
-    h("div", { class: "legend" }, run.measures.map((m, i) => h("span", { class: "k" + i }, m.label))));
+  const c = lineChart(run.series, span, run.measures.map((m) => ({ min: m.min, max: m.max, get: (p) => p.values[m.id] })), "Measures over time");
+  for (const d of decisionDays(run)) {
+    const x = (d.day / span) * (400 - 12) + 6;
+    c.append(svg("line", { x1: x, x2: x, y1: 0, y2: 120, class: "decline" }));
+  }
+  return h("div", null, c,
+    h("div", { class: "legend" }, run.measures.map((m, i) => h("span", { class: "k" + i }, m.label)), h("span", { class: "kd" }, "Your decisions")));
 }
 
 function assumptions() {
@@ -310,18 +374,53 @@ function decisionPanel(pd) {
     pd.queued ? h("p", { class: "muted" }, `${pd.queued} more decision(s) waiting after this one.`) : null);
 }
 
+function dominoChain(d) {
+  if (!d) return null;
+  const c = cur();
+  const steps = [];
+  if (d.tasks.length) {
+    steps.push(h("div", { class: "dstep" }, h("span", { class: "mlabel" }, `${d.tasksMoved} task(s) moved`),
+      d.tasks.slice(0, 3).map((t) => h("div", { class: "small" }, `${t.title}: day ${t.before} → ${t.after} `,
+        h("span", { class: t.shift > 0 ? "down" : "up" }, `(${t.shift > 0 ? "+" : ""}${t.shift}d)`)))));
+  }
+  if (d.finishAfter !== d.finishBefore) {
+    const late = d.finishAfter > d.deadline;
+    steps.push(h("div", { class: "dstep " + (late ? "bad" : "") }, h("span", { class: "mlabel" }, "Finish"),
+      h("div", null, `day ${d.finishBefore} → `, h("strong", { class: d.finishAfter > d.finishBefore ? "down" : "up" }, `day ${d.finishAfter}`)),
+      h("div", { class: "small muted" }, late ? `after the deadline (day ${d.deadline})` : `deadline day ${d.deadline}`)));
+  }
+  const dc = d.costAfter - d.costBefore;
+  if (Math.abs(dc) >= 1) {
+    steps.push(h("div", { class: "dstep" }, h("span", { class: "mlabel" }, "Final cost"),
+      h("div", null, h("strong", { class: dc > 0 ? "down" : "up" }, (dc > 0 ? "+" : "−") + money(Math.abs(dc), c))),
+      h("div", { class: "small muted" }, `${money(d.costBefore, c)} → ${money(d.costAfter, c)}`)));
+  }
+  if (d.qualityBefore != null && d.qualityAfter != null && Math.abs(d.qualityAfter - d.qualityBefore) >= 0.5) {
+    steps.push(h("div", { class: "dstep" }, h("span", { class: "mlabel" }, "Quality at the end"),
+      h("div", null, `${d.qualityBefore} → `, h("strong", { class: d.qualityAfter < d.qualityBefore ? "down" : "up" }, d.qualityAfter))));
+  }
+  if (!steps.length) return null;
+  const out = [];
+  steps.forEach((st, i) => { if (i) out.push(h("span", { class: "darrow", "aria-hidden": "true" }, "→")); out.push(st); });
+  return h("div", { class: "domino" }, h("div", { class: "dtitle" }, "Domino effect"), h("div", { class: "dchain" }, out));
+}
+
 function entryView(e) {
   if (e.type === "event") {
     return h("li", null, h("span", { class: "day" }, "Day " + e.day), h("strong", null, e.title),
+      e.causedBy ? h("span", { class: "badge warning tiny" }, `because of your day ${e.causedBy.day} choice`) : null,
       h("div", null, e.description),
+      e.causedBy ? h("div", { class: "muted small" }, `Follow-up of "${e.causedBy.optionLabel}" (${e.causedBy.eventTitle}).`) : null,
+      dominoChain(e.domino),
       (e.effects.length || (e.impacts || []).length) ? h("div", null, effectChips(e.effects, e.impacts)) : null,
       e.bottleneck ? h("div", { class: "muted" }, "New bottleneck: " + e.bottleneck) : null,
       e.decisionRequired ? h("div", { class: "muted" }, "This needed a decision.") : null);
   }
-  return h("li", null, h("span", { class: "day" }, "Day " + e.day), h("strong", null, "You decided: " + e.optionLabel),
+  return h("li", { class: "decision-entry" }, h("span", { class: "day dday" }, "⚡ Day " + e.day + " · decision"), h("strong", null, "You decided: " + e.optionLabel),
     h("div", { class: "muted" }, e.prompt),
     h("div", null, "Why it mattered: " + e.tradeoff),
     h("div", null, effectChips(e.effects, e.impacts)),
+    dominoChain(e.domino),
     e.resolvedBottlenecks.length ? h("div", { class: "muted" }, "Resolved: " + e.resolvedBottlenecks.join(", ")) : null);
 }
 
@@ -346,6 +445,70 @@ function forecastCard(p) {
 }
 
 // ---------- tabs ----------
+function gantt(r) {
+  const p = r.project, tasks = p.tasks;
+  const endOf = (t) => t.finish || t.forecastFinish || t.plannedFinish || r.day;
+  const span = Math.max(p.settings.deadlineDays, r.day, ...tasks.map(endOf), ...tasks.map((t) => t.plannedFinish || 0)) + 1;
+  const L = 230, W = 1000, RH = 30, top = 34, H = top + tasks.length * RH + 10;
+  const x = (day) => L + (day / span) * (W - L - 10);
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "gantt", role: "img", "aria-label": "Gantt chart of tasks" });
+  for (let d = 0; d <= span; d += span > 40 ? 10 : 5) {
+    root.append(svg("line", { x1: x(d), x2: x(d), y1: top - 8, y2: H, class: "grid" }));
+    const t = svg("text", { x: x(d), y: top - 14, class: "tick", "text-anchor": "middle" }); t.textContent = "day " + d; root.append(t);
+  }
+  const row = Object.fromEntries(tasks.map((t, i) => [t.id, i]));
+  const yOf = (i) => top + i * RH;
+  tasks.forEach((t, i) => {                         // dependency lines first, so bars sit on top
+    for (const dep of t.dependsOn) {
+      const dt = tasks[row[dep]];
+      const x1 = x(endOf(dt)), y1 = yOf(row[dep]) + RH / 2, s0 = t.start || t.forecastStart || t.plannedStart || 1;
+      const x2 = x(s0 - 1), y2 = yOf(i) + RH / 2;
+      root.append(svg("path", { d: `M${x1} ${y1} H${Math.max(x1 + 4, x2 - 6)} V${y2} H${x2}`, class: "dep" + (t.critical && dt.critical ? " crit" : "") }));
+    }
+  });
+  tasks.forEach((t, i) => {
+    const y = yOf(i);
+    if (i % 2 === 0) root.append(svg("rect", { x: 0, y, width: W, height: RH, class: "stripe" }));
+    const label = svg("text", { x: 8, y: y + RH / 2 + 4, class: "tlabel" + (t.critical && t.status !== "done" ? " crit" : "") });
+    label.textContent = (t.title.length > 30 ? t.title.slice(0, 29) + "…" : t.title);
+    root.append(label);
+    if (t.plannedStart && t.plannedFinish) {
+      root.append(svg("rect", { x: x(t.plannedStart - 1), y: y + 6, width: Math.max(2, x(t.plannedFinish) - x(t.plannedStart - 1)), height: RH - 12, rx: 4, class: "planned" }));
+    }
+    const s0 = t.start || t.forecastStart, e0 = endOf(t);
+    if (s0 && e0) {
+      const bx = x(s0 - 1), bw = Math.max(3, x(e0) - bx);
+      const cls = "bar" + (t.critical && t.status !== "done" ? " crit" : "") + (t.status === "done" ? " done" : "");
+      root.append(svg("rect", { x: bx, y: y + 9, width: bw, height: RH - 18, rx: 3, class: cls + " future" }));
+      root.append(svg("rect", { x: bx, y: y + 9, width: bw * Math.min(1, t.progress / 100), height: RH - 18, rx: 3, class: cls }));
+      if (t.plannedFinish && e0 > t.plannedFinish) {
+        const lt = svg("text", { x: x(e0) + 4, y: y + RH / 2 + 4, class: "late" }); lt.textContent = `+${e0 - t.plannedFinish}d`; root.append(lt);
+      }
+    }
+  });
+  const vline = (day, cls, text) => {
+    root.append(svg("line", { x1: x(day), x2: x(day), y1: top - 6, y2: H, class: cls }));
+    if (text) {
+      const nearEnd = x(day) > W - 80;
+      const tt = svg("text", { x: x(day) + (nearEnd ? -3 : 3), y: top - 2, class: cls + "-t", "text-anchor": nearEnd ? "end" : "start" });
+      tt.textContent = text; root.append(tt);
+    }
+  };
+  vline(p.settings.deadlineDays, "deadline", "DEADLINE");
+  if (r.day) vline(r.day, "today", "TODAY");
+  for (const d of decisionDays(r)) {
+    root.append(svg("line", { x1: x(d.day), x2: x(d.day), y1: top - 6, y2: H, class: "decision" }));
+    const m = svg("text", { x: x(d.day), y: top - 26, class: "decision-t", "text-anchor": "middle" }); m.textContent = "⚡"; root.append(m);
+    const ti = svg("title"); ti.textContent = `Your decision on day ${d.day}: ${d.labels.join("; ")}`; m.append(ti);
+  }
+  return h("div", { class: "card" }, h("h2", null, "Gantt chart"),
+    h("div", { class: "scroll" }, root),
+    h("div", { class: "legend" },
+      h("span", { class: "kplan" }, "Plan"), h("span", { class: "kdone" }, "Done"), h("span", { class: "kfut" }, "Forecast"),
+      h("span", { class: "kcrit" }, "Critical path"), h("span", { class: "kd" }, "Your decisions"), h("span", { class: "kb" }, "Deadline")),
+    h("p", { class: "muted small" }, "Lines show which task waits for which. A delay on the critical path (amber) pushes the finish day."));
+}
+
 function tasksTab(p) {
   const order = { active: 0, slowed: 1, blocked: 2, waiting: 3, ready: 4, pending: 5, done: 6 };
   const label = { active: "In progress", slowed: "Slowed", blocked: "Blocked", waiting: "Waiting for people", ready: "Ready", pending: "Waiting on others", done: "Done" };
@@ -468,39 +631,75 @@ function adviceView(a) {
 
 // ---------- screens ----------
 const TYPE_LABEL = { software: "Software", hardware: "Hardware", infrastructure: "Infrastructure", other: "Other" };
-function pickerScreen() {
-  const toScenarios = () => { const el = document.getElementById("scenarios"); if (el) el.scrollIntoView({ behavior: "smooth" }); };
+const link = (href, label, cls) => h("a", { class: "btnlink " + (cls || ""), href }, label);
+
+// ---------- sidebar ----------
+const RUN_ICONS = { play: "▶", tasks: "☰", team: "👥", budget: "€", risks: "⚠", timeline: "⏱", log: "≣", advisor: "✦", report: "🏁" };
+function sideBar() {
+  const r = app.route || { name: "home" };
+  const item = (href, icon, label, on) => h("a", { href, class: "slink" + (on ? " on" : ""), "aria-current": on ? "page" : null },
+    h("span", { class: "sicon", "aria-hidden": "true" }, icon), label);
+  const inRun = r.name === "run" && app.run;
+  return [
+    h("a", { class: "brand", href: "#/", title: "Home" }, h("span", { class: "mark" }, "UPS"),
+      h("span", { class: "bname" }, h("strong", null, "UPS"), h("small", null, "Universal Project Simulator"))),
+    h("nav", { class: "snav", "aria-label": "Main" },
+      item("#/", "◈", "Home", r.name === "home"),
+      item("#/scenarios", "▦", "Scenarios", r.name === "scenarios" || r.name === "setup"),
+      item("#/build", "✚", "Build your own", r.name === "build"),
+      item("#/my", "⟲", "My runs", r.name === "my")),
+    inRun ? h("div", { class: "sgroup" },
+      h("div", { class: "slabel" }, "Current run"),
+      h("div", { class: "srun" }, h("strong", null, app.run.project ? app.run.project.name : app.run.title),
+        h("span", { class: "muted small" }, app.run.status === "complete" ? "Finished" : `Day ${app.run.day}`)),
+      h("nav", { class: "snav sub", "aria-label": "Run pages" }, runPages(app.run).map(([id, label]) =>
+        item(runHash(id), RUN_ICONS[id] || "•", label.replace(/^[^A-Za-z]+/, ""), r.page === id)))) :
+      (app.run ? h("div", { class: "sgroup" }, h("div", { class: "slabel" }, "Current run"),
+        item(runHash("play"), "▶", app.run.project ? app.run.project.name : app.run.title, false)) : null),
+    h("div", { class: "sfoot" },
+      h("a", { class: "btnlink newproj", href: "#/build" }, "+ New project"),
+      item("#/privacy", "🔒", "Privacy & data", r.name === "privacy"),
+      h("div", { class: "team" }, "ECE Team G5.1")),
+  ];
+}
+
+// ---------- home ----------
+function homeScreen() {
+  const recent = app.myRuns.slice(0, 3);
   return h("div", null,
     h("section", { class: "hero" },
       h("div", { class: "kicker" }, "Universal Project Simulator"),
       h("h2", null, "Run any project ", h("span", { class: "grad" }, "before it runs you.")),
       h("p", null, "Pick a ready-made scenario or bring your own project. Move time forward, handle surprises, make decisions, and see how they change the schedule, budget, quality and team."),
       h("div", { class: "row" },
-        h("button", { class: "big-btn", onclick: toScenarios }, "Play a scenario"),
-        h("button", { class: "secondary big-btn", onclick: newScenario }, "Bring your own project"),
+        link("#/scenarios", "Play a scenario", "big"),
+        link("#/build", "Bring your own project", "secondary big"),
         h("button", { class: "ghost", onclick: importScenario }, "Import a JSON file")),
       h("div", { class: "steps" },
         [["1", "Choose a project", "A ready-made scenario, or build your own in 7 steps."],
          ["2", "Move time, make decisions", "Events happen. Compare the options, then choose."],
          ["3", "See the outcome", "On time? Within budget? The advisor explains why."]].map(([n, t, d]) =>
           h("div", { class: "step" }, h("span", { class: "num" }, n), h("div", null, h("strong", null, t), h("span", null, d)))))),
-    app.myRuns.length ? h("div", { class: "card" }, h("h2", null, "Continue where you left off"),
-      h("ul", { class: "plain" }, app.myRuns.map((r) => h("li", { class: "row" },
-        h("span", { class: "grow" }, h("strong", null, r.title), " ",
-          h("span", { class: "badge " + (r.status === "complete" ? "ok" : "") }, r.status === "complete" ? "finished" : "day " + r.day),
-          h("span", { class: "muted small" }, `  health ${r.score}/100`)),
-        h("button", { class: r.status === "complete" ? "secondary" : "", onclick: () => resume(r.runId) }, r.status === "complete" ? "View report" : "Continue"))))) : null,
-    app.projects.length ? h("div", { class: "card" }, h("h2", null, "Saved project settings"),
-      h("ul", { class: "plain" }, app.projects.map((p) => h("li", { class: "row" },
-        h("span", { class: "grow" }, h("strong", null, p.name), h("span", { class: "muted small" },
-          `  ${p.scenarioTitle || p.scenarioId}` + (p.settings.budget ? ` · ${money(p.settings.budget, "EUR")}` : "") +
-          (p.settings.deadlineDays ? ` · ${p.settings.deadlineDays} days` : "") + ` · ${p.settings.complexity || "medium"} complexity`)),
-        h("button", { onclick: () => startProject(p.projectId) }, "Start"),
-        h("button", { class: "danger small-btn", onclick: () => deleteProject(p.projectId) }, "Delete"))))) : null,
-    h("div", { class: "section-head", id: "scenarios" },
+    recent.length ? h("div", { class: "card" }, h("h2", null, "Continue where you left off"),
+      h("ul", { class: "plain" }, recent.map(runRow)),
+      app.myRuns.length > 3 ? link("#/my", `See all ${app.myRuns.length} runs →`, "ghost") : null) : null);
+}
+function runRow(r) {
+  return h("li", { class: "row" },
+    h("span", { class: "grow" }, h("strong", null, r.title), " ",
+      h("span", { class: "badge " + (r.status === "complete" ? "ok" : "") }, r.status === "complete" ? "finished" : "day " + r.day),
+      h("span", { class: "muted small" }, `  health ${r.score}/100`)),
+    link(`#/run/${r.runId}` + (r.status === "complete" ? "/report" : ""), r.status === "complete" ? "View report" : "Continue", r.status === "complete" ? "secondary" : ""),
+    app.route && app.route.name === "my" ? h("button", { class: "danger small-btn", onclick: () => deleteRun(r.runId, r.title) }, "Delete") : null);
+}
+
+// ---------- scenarios ----------
+function scenariosScreen() {
+  return h("div", null,
+    h("div", { class: "section-head" },
       h("h2", null, "Scenarios"),
-      h("p", null, `${app.scenarios.length} projects ready to simulate`)),
-    h("div", { class: "grid two" }, app.scenarios.map((s) => h("div", { class: "card scenario" },
+      h("p", null, `${app.scenarios.length} projects ready to simulate · `, h("a", { href: "#/build" }, "or build your own"))),
+    h("div", { class: "grid three" }, app.scenarios.map((s) => h("div", { class: "card scenario" },
       h("span", { class: "typechip " + (s.projectType || "other") }, (s.custom ? "Custom · " : "") + (TYPE_LABEL[s.projectType] || "Scenario")),
       h("h2", null, s.title), h("p", null, s.description),
       h("div", { class: "facts" },
@@ -509,24 +708,28 @@ function pickerScreen() {
         s.teamSize ? h("span", { class: "fact" }, "team of " + s.teamSize) : null),
       h("div", { class: "card-actions" },
         h("button", { onclick: () => start(s.id) }, "Play"),
-        s.budget ? h("button", { class: "secondary", onclick: () => customise(s.id) }, "Adjust settings") : null,
+        s.budget ? link(`#/setup/${s.id}`, "Adjust settings", "secondary") : null,
         h("details", { class: "more" }, h("summary", null, "More"),
           h("div", { class: "more-menu" },
             s.custom ? h("button", { class: "ghost", onclick: () => editScenario(s.id) }, "Edit this project") : null,
             h("button", { class: "ghost", onclick: () => templateScenario(s.id) }, "Use as a template"),
             h("button", { class: "ghost", onclick: () => exportScenario(s.id) }, "Download JSON"),
-            s.custom ? h("button", { class: "ghost danger", onclick: () => deleteScenario(s.id, s.title) }, "Delete") : null))),
-      h("details", null, h("summary", { onclick: () => loadAssumptions(s.id) }, "Assumptions"),
-        h("ul", { id: "as-" + s.id }, h("li", { class: "muted" }, "Open to load..")))))));
+            s.custom ? h("button", { class: "ghost danger", onclick: () => deleteScenario(s.id, s.title) }, "Delete") : null)))))));
 }
-async function loadAssumptions(id) {
-  const ul = document.getElementById("as-" + id);
-  if (!ul || ul.dataset.loaded) return;
-  try {
-    const info = await api("GET", "/scenarios/" + id);
-    ul.replaceChildren(...info.assumptions.map((a) => h("li", null, a)));
-    ul.dataset.loaded = "1";
-  } catch (e) { ul.replaceChildren(h("li", null, e.message)); }
+
+// ---------- my runs ----------
+function myScreen() {
+  return h("div", null,
+    h("div", { class: "section-head" }, h("h2", null, "My runs"), h("p", null, "Runs started in this browser")),
+    h("div", { class: "card" }, app.myRuns.length ? h("ul", { class: "plain" }, app.myRuns.map(runRow))
+      : h("p", { class: "muted" }, "No runs yet. ", h("a", { href: "#/scenarios" }, "Pick a scenario"), " to start one.")),
+    app.projects.length ? h("div", { class: "card" }, h("h2", null, "Saved settings"),
+      h("ul", { class: "plain" }, app.projects.map((p) => h("li", { class: "row" },
+        h("span", { class: "grow" }, h("strong", null, p.name), h("span", { class: "muted small" },
+          `  ${p.scenarioTitle || p.scenarioId}` + (p.settings.budget ? ` · ${money(p.settings.budget, "EUR")}` : "") +
+          (p.settings.deadlineDays ? ` · ${p.settings.deadlineDays} days` : "") + ` · ${p.settings.complexity || "medium"} complexity`)),
+        h("button", { onclick: () => startProject(p.projectId) }, "Start"),
+        h("button", { class: "danger small-btn", onclick: () => deleteProject(p.projectId) }, "Delete"))))) : null);
 }
 
 function setupScreen() {
@@ -538,7 +741,7 @@ function setupScreen() {
   p.team.forEach((m) => { roles[m.role] = (roles[m.role] || 0) + 1; });
   return h("div", null,
     h("div", { class: "bar" }, h("h2", { class: "grow" }, "Create a project: " + info.title),
-      h("button", { class: "secondary", onclick: backToPicker }, "Back")),
+      h("a", { class: "btnlink secondary", href: "#/scenarios" }, "Back to scenarios")),
     h("div", { class: "card" }, h("h2", null, "Project settings"),
       h("p", null, info.description),
       h("div", { class: "form" },
@@ -573,19 +776,20 @@ function guideBanner(r) {
   if (pd) {
     cls += " alert"; icon = "⚡"; title = "Decision needed: " + pd.eventTitle;
     sub = "Time is paused. Read the options below" + (p ? ", click Compare strategies to see each forecast," : "") + " then click Choose this.";
-    actions = [h("button", { onclick: () => { const el = document.querySelector(".card.decision"); if (el) el.scrollIntoView({ behavior: "smooth" }); } }, "Go to decision")];
+    if (!app.route || app.route.page !== "play") { actions = [h("a", { class: "btnlink", href: runHash("play") }, "Go to decision")]; }
+    actions = actions || [h("button", { onclick: () => { const el = document.querySelector(".card.decision"); if (el) el.scrollIntoView({ behavior: "smooth" }); } }, "Go to decision")];
   } else if (r.status === "complete") {
     cls += " done"; icon = "🏁"; title = "Project finished on day " + r.day;
     sub = "See the final evaluation and what could have been done better.";
-    actions = [h("button", { onclick: () => act(afterChange) }, "View final report")];
+    actions = [h("a", { class: "btnlink", href: runHash("report") }, "View final report")];
   } else if (r.day === 0) {
     icon = "▶"; title = "Your project is ready. The clock is stopped on day 0.";
     sub = "Click Next event to start: time runs until something happens and you have to react.";
     actions = [next];
   } else if (f && f.chances.success < 40) {
     cls += " alert"; icon = "⚠"; title = `Day ${r.day}: only ${f.chances.success}% chance of full success`;
-    sub = "Open the Advisor tab for what to do differently, then keep going.";
-    actions = [h("button", { class: "secondary", onclick: () => setTab("advisor") }, "Ask the advisor"), next];
+    sub = "Open the Advisor page for what to do differently, then keep going.";
+    actions = [h("a", { class: "btnlink secondary", href: runHash("advisor") }, "Ask the advisor"), next];
   } else {
     icon = "⏱"; title = `Day ${r.day}: keep going`;
     sub = f ? `Forecast: finish on day ${f.finishDay} (deadline ${f.deadlineDay}), ${f.chances.success}% chance of full success.` : "Next event jumps to the next surprise.";
@@ -595,62 +799,102 @@ function guideBanner(r) {
     h("div", { class: "gtext" }, h("div", { class: "gtitle" }, title), h("div", { class: "gsub" }, sub)), ...actions);
 }
 
-function dashboardScreen() {
-  const r = app.run, pd = r.pendingDecision, blocked = r.status !== "running", p = r.project;
-  const tabs = p ? [["overview", "◉ Overview"], ["tasks", "☰ Tasks"], ["team", "👥 Team & resources"], ["budget", "€ Budget & KPIs"], ["risks", "⚠ Risks"], ["advisor", "✦ Advisor"]]
-                 : [["overview", "◉ Overview"], ["advisor", "✦ Advisor"]];
-  let body;
-  if (app.tab === "tasks" && p) body = tasksTab(p);
-  else if (app.tab === "team" && p) body = teamTab(p);
-  else if (app.tab === "budget" && p) body = budgetTab(r);
-  else if (app.tab === "risks" && p) body = risksTab(p);
-  else if (app.tab === "advisor") body = h("div", { class: "card" }, h("h2", null, "Advisor"), adviceView(app.advice),
-    h("button", { class: "secondary", onclick: loadAdvice }, "Refresh advice"));
-  else body = overview(r);
+
+// ---------- inside a run ----------
+function runPages(r) {
+  const pages = [["play", "▶ Play"]];
+  if (r.project) pages.push(["tasks", "Tasks"], ["team", "Team"], ["budget", "Budget"], ["risks", "Risks"]);
+  pages.push(["timeline", "Timeline"], ["log", "Log"], ["advisor", "Advisor"]);
+  if (r.status === "complete") pages.push(["report", "🏁 Report"]);
+  return pages;
+}
+function runScreen() {
+  const r = app.run, page = app.route.page, p = r.project, blocked = r.status !== "running";
+  const bodies = {
+    play: playPage, tasks: () => h("div", null, gantt(r), tasksTab(p)), team: () => teamTab(p), budget: () => budgetTab(r), risks: () => risksTab(p),
+    timeline: timelinePage, log: logPage, advisor: advisorPage, report: reportPage, replay: replayScreen,
+  };
+  const body = (p || !["tasks", "team", "budget", "risks"].includes(page)) && bodies[page] ? bodies[page](r) : playPage(r);
   return h("div", null,
-    h("div", { class: "bar" },
+    h("div", { class: "bar runbar" },
       h("h2", { class: "grow" }, p ? p.name : r.title),
-      h("span", { class: "badge" }, p ? `Day ${r.day} · deadline day ${p.settings.deadlineDays}` : `Day ${r.day} / ${r.durationDays}`),
+      h("span", { class: "badge" }, p ? `Day ${r.day} · deadline ${p.settings.deadlineDays}` : `Day ${r.day} / ${r.durationDays}`),
       h("button", { disabled: blocked, onclick: () => advance({ untilNextEvent: true }), title: "Run time until the next event" }, "Next event ▸"),
       h("button", { class: "secondary", disabled: blocked, onclick: () => advance({ days: 1 }) }, "+1 day"),
       h("button", { class: "secondary", disabled: blocked, onclick: () => advance({ days: 7 }) }, "+7 days"),
-      h("span", { class: "toolbar-sep" }),
-      h("button", { class: "ghost", onclick: showLog }, "Run log"),
-      h("button", { class: "ghost", onclick: backToPicker }, "Exit"),
       h("button", { class: "danger small-btn", onclick: resetRun }, "Reset")),
-    guideBanner(r),
-    pd ? decisionPanel(pd) : null,
-    p ? forecastCard(p) : null,
-    h("div", { class: "tabs", role: "tablist" }, tabs.map(([id, label]) =>
-      h("button", { role: "tab", "aria-selected": String(app.tab === id), class: "tab" + (app.tab === id ? " on" : ""), onclick: () => setTab(id) }, label))),
     body);
 }
-
-function overview(r) {
+function playPage(r) {
+  const p = r.project, latest = r.feed[0];
   return h("div", null,
-    h("div", { class: "card" }, h("h2", null, "Project status"),
-      h("span", { class: "big" }, r.projectStatus.score), " ",
-      h("span", { class: "badge " + r.projectStatus.rating.split(" ")[0] }, r.projectStatus.rating),
-      h("span", { class: "muted" }, "  overall health, 0-100")),
+    app.notice ? h("div", { class: "notice" }, app.notice) : null,
+    guideBanner(r),
+    r.pendingDecision ? decisionPanel(r.pendingDecision) : null,
+    p ? forecastCard(p) : h("div", { class: "card" }, h("h2", null, "Project status"),
+      h("span", { class: "big" }, r.projectStatus.score), " ", h("span", { class: "badge " + r.projectStatus.rating.split(" ")[0] }, r.projectStatus.rating)),
     h("div", { class: "grid measures" }, r.measures.map((m) => measureCard(m, m.value, app.prev && app.prev[m.id]))),
+    latest && !r.pendingDecision ? h("div", { class: "card" }, h("h2", null, "Latest"),
+      h("ul", { class: "plain" }, entryView(latest)), link(runHash("log"), "Full log →", "ghost")) : null);
+}
+function timelinePage(r) {
+  return h("div", null,
+    h("div", { class: "card" }, h("h2", null, "Timeline"), timeline(r), chart(r)),
     h("div", { class: "grid two" },
-      h("div", { class: "card" }, h("h2", null, "Timeline"), timeline(r), chart(r)),
       h("div", { class: "card" }, h("h2", null, "Bottlenecks"),
         r.bottlenecks.length ? h("ul", { class: "plain" }, r.bottlenecks.map((b) => h("li", null,
           b.label, " ", h("span", { class: "badge " + (b.source === "measure" || b.source === "resource" ? "critical" : "warning") },
-            b.source === "event" ? "since day " + b.sinceDay : b.source)))) : h("p", { class: "muted" }, "None right now."))),
-    h("div", { class: "card" }, h("h2", null, "Events feed"),
-      r.feed.length ? h("ul", { class: "plain" }, r.feed.map(entryView)) : h("p", { class: "muted" }, "Nothing has happened yet. Advance time to begin.")),
+            b.source === "event" ? "since day " + b.sinceDay : b.source)))) : h("p", { class: "muted" }, "None right now.")),
+      h("div", { class: "card" }, h("h2", null, "Health"),
+        h("span", { class: "big" }, r.projectStatus.score), " ", h("span", { class: "badge " + r.projectStatus.rating.split(" ")[0] }, r.projectStatus.rating),
+        h("p", { class: "muted" }, "Overall health from 0 to 100, the average of the four measures."))),
     h("div", { class: "card" }, assumptions()));
 }
-
-function logScreen() {
-  return h("div", null,
-    h("div", { class: "bar" }, h("h2", { class: "grow" }, "Run log: what happened and why"),
-      h("button", { class: "secondary", onclick: () => goto(app.run.status === "complete" ? "summary" : "dashboard") }, "Back")),
-    h("div", { class: "card" }, app.history.length
-      ? h("ul", { class: "plain" }, app.history.map(entryView))
-      : h("p", { class: "muted" }, "No events or decisions yet.")));
+function logPage() {
+  return h("div", { class: "card" }, h("h2", null, "Run log: what happened and why"),
+    app.history.length ? h("ul", { class: "plain" }, app.history.map(entryView)) : h("p", { class: "muted" }, "No events or decisions yet."),
+    app.history.length ? h("button", { class: "secondary", onclick: startReplay }, "Replay the run") : null);
+}
+function advisorPage() {
+  return h("div", { class: "card" }, h("h2", null, "Advisor"), adviceView(app.advice),
+    h("button", { class: "secondary", onclick: loadAdvice }, "Refresh advice"));
+}
+function printHeader(r) {
+  return h("div", { class: "printonly printhead" },
+    h("div", null, h("strong", null, "UPS · Universal Project Simulator"), " · ECE Team G5.1"),
+    h("h1", null, "Final report: " + (r.project ? r.project.name : r.title)),
+    h("div", { class: "muted" }, `${app.info ? app.info.title : r.title} · generated ${new Date().toLocaleString()}`),
+    h("div", { class: "muted small" }, "Training simulator, not a forecast. Outcomes illustrate trade-offs under the scenario's stated assumptions."));
+}
+function reportPage(r) {
+  if (r.status !== "complete" || !app.summary) {
+    return h("div", { class: "card" }, h("h2", null, "Final report"),
+      h("p", null, "The report appears when the project finishes."), link(runHash("play"), "Back to the game"));
+  }
+  const s = app.summary;
+  return h("div", { class: "report" },
+    printHeader(r),
+    s.evaluation ? evaluationCard(s.evaluation) : null,
+    h("div", { class: "grid two" },
+      h("div", { class: "card" }, h("h2", null, "Overall"),
+        h("span", { class: "big" }, s.overallScore), " ", h("span", { class: "badge " + s.rating.split(" ")[0] }, s.rating),
+        h("p", null, `Strongest: ${s.best}. Weakest: ${s.worst}.`),
+        h("p", { class: "muted" }, `${s.daysElapsed} days, ${s.eventsFired} events, ${s.decisionsMade} decisions.`)),
+      h("div", { class: "card" }, h("h2", null, "Why it turned out this way"),
+        app.advice ? h("p", { class: "lead" }, app.advice.headline) : null,
+        link(runHash("advisor"), "Read the advisor's full review →", "secondary"))),
+    h("div", { class: "grid measures" }, s.measures.map((m) => h("div", { class: "card" },
+      h("div", { class: "mlabel" }, m.label),
+      h("div", { class: "mvalue" }, m.startValue, " → ", m.value),
+      h("span", { class: "badge " + m.level }, m.level)))),
+    h("div", { class: "bar noprint" },
+      h("button", { onclick: () => window.print(), title: "Opens the print window: choose 'Save as PDF'" }, "⬇ Download PDF report"),
+      h("button", { class: "secondary", onclick: startReplay }, "Replay"),
+      h("button", { class: "danger", onclick: resetRun }, "Reset and play again"),
+      link("#/scenarios", "Choose another scenario", "secondary")),
+    h("div", { class: "printonly" },
+      app.advice ? h("div", { class: "card" }, h("h2", null, "Advisor's review"), adviceView(app.advice)) : null,
+      app.history.length ? h("div", { class: "card" }, h("h2", null, "What happened, day by day"), h("ul", { class: "plain" }, app.history.map(entryView))) : null));
 }
 
 function evaluationCard(ev) {
@@ -667,29 +911,6 @@ function evaluationCard(ev) {
         h("td", null, ev.risksMaterialised.length ? ev.risksMaterialised.map((r) => `${r.title} (day ${r.day})`).join("; ") : "None")))));
 }
 
-function summaryScreen() {
-  const s = app.summary, r = app.run;
-  return h("div", null,
-    h("div", { class: "bar" }, h("h2", { class: "grow" }, "Final report: " + (r.project ? r.project.name : r.title))),
-    s.evaluation ? evaluationCard(s.evaluation) : null,
-    h("div", { class: "card" }, h("h2", null, "What could have been done better"), adviceView(app.advice)),
-    h("div", { class: "card" },
-      h("span", { class: "big" }, s.overallScore), " ", h("span", { class: "badge " + s.rating.split(" ")[0] }, s.rating),
-      h("p", null, `Strongest area: ${s.best}. Weakest area: ${s.worst}.`),
-      h("p", { class: "muted" }, `${s.daysElapsed} days, ${s.eventsFired} events, ${s.decisionsMade} decisions, ${s.openBottlenecks} unresolved bottleneck(s).`)),
-    h("div", { class: "grid measures" }, s.measures.map((m) => h("div", { class: "card" },
-      h("div", { class: "mlabel" }, m.label),
-      h("div", { class: "mvalue" }, m.startValue, " → ", m.value),
-      h("span", { class: "badge " + m.level }, m.level)))),
-    h("div", { class: "bar" },
-      r.project ? h("button", { onclick: () => { app.mode = "dashboard"; app.tab = "tasks"; render(); } }, "See tasks, budget and risks") : null,
-      h("button", { class: "secondary", onclick: showLog }, "Explain outcomes (full log)"),
-      h("button", { class: "secondary", onclick: startReplay }, "Replay"),
-      h("button", { class: "danger", onclick: resetRun }, "Reset and play again"),
-      h("button", { class: "secondary", onclick: backToPicker }, "Choose another scenario")),
-    h("div", { class: "card" }, assumptions()));
-}
-
 function replayScreen() {
   const f = app.frames[app.replayStep], r = app.run, last = app.replayStep >= app.frames.length - 1;
   return h("div", null,
@@ -699,7 +920,7 @@ function replayScreen() {
       app.timer ? h("button", { onclick: () => { stopReplay(); render(); } }, "Pause")
                 : h("button", { onclick: () => { if (last) app.replayStep = 0; playReplay(); render(); } }, last ? "Restart" : "Play"),
       h("button", { class: "secondary", disabled: last, onclick: () => { stopReplay(); app.replayStep++; render(); } }, "Next"),
-      h("button", { class: "secondary", onclick: () => goto(r.status === "complete" ? "summary" : "dashboard") }, "Exit replay")),
+      h("a", { class: "btnlink secondary", href: runHash(r.status === "complete" ? "report" : "play") }, "Exit replay")),
     h("div", { class: "card" }, h("h2", null, `Day ${f.day}: ${f.label}`),
       f.entry ? h("ul", { class: "plain" }, entryView(f.entry)) : h("p", { class: "muted" }, "Where the project began.")),
     h("div", { class: "grid measures" }, r.measures.map((m) => {
@@ -708,36 +929,66 @@ function replayScreen() {
     })));
 }
 
+// ---------- privacy & data ----------
+function privacyScreen() {
+  const r = (app.meta && app.meta.retention) || {};
+  const days = r.runExpiresAfterMinutes ? Math.round(r.runExpiresAfterMinutes / 1440) : null;
+  const sec = (title, items) => h("div", { class: "card" }, h("h2", null, title), h("ul", { class: "bullets" }, items.map((x) => h("li", null, x))));
+  return h("div", null,
+    h("div", { class: "section-head" }, h("h2", null, "Privacy & data"), h("p", null, "Plain-language summary for students and teachers")),
+    h("div", { class: "notice" }, "UPS is a training simulator, not a forecast. Results show trade-offs under each scenario's assumptions; they do not predict real projects."),
+    h("div", { class: "grid two" },
+      sec("What we do not collect", [
+        "No accounts, no names, no email addresses, no passwords.",
+        "No advertising, analytics or tracking cookies.",
+        "Runs are anonymous: each one is identified only by a long random code."]),
+      sec("What the server stores", [
+        `Your runs: the scenario, the settings you chose and the list of actions you took. ${r.persistent ? "They are saved in a database file on the server." : "They are kept in the server's memory only."}`,
+        days ? `A run is deleted after ${days} day(s) without activity, when you delete it, or ${r.persistent ? "when you press Delete on My runs" : "when the server restarts"}.` : "Runs are deleted after a period without activity, or when you delete them.",
+        `At most ${r.maxStoredRuns || 500} runs are kept; the oldest are removed first.`,
+        "Saved settings and custom projects you build: kept until someone deletes them."]),
+      sec("What stays in your browser", [
+        "A list of the run codes started in this browser, so My runs can show them. Clearing your browser data removes this list.",
+        "If the server needs an access code, it is kept only until you close the tab."]),
+      sec("What is shared with other users", [
+        "Custom projects and saved settings are visible to everyone using this server, and anyone can edit or delete them.",
+        "Runs are private to whoever has their code (the link). Do not share a run link you want to keep private.",
+        "Please do not type personal information (real names, phone numbers, health data) into project names or descriptions."])),
+    h("div", { class: "card" }, h("h2", null, "Deleting your data"),
+      h("p", null, "Go to ", h("a", { href: "#/my" }, "My runs"), " and press Delete on any run. Custom projects can be deleted from their card on the Scenarios page (More → Delete)."),
+      h("p", { class: "muted small" }, "If UPS is hosted on a free plan, the server may also wipe saved runs and custom projects whenever it restarts. Full details: docs/DATA_RETENTION.md in the project repository.")));
+}
+
 // ---------- render ----------
 function render() {
   const root = document.getElementById("app");
+  const r = app.route || { name: "home" };
   const parts = [];
   if (app.error) parts.push(h("div", { class: "error", role: "alert" }, app.error));
-  if (app.notice && app.mode === "dashboard") parts.push(h("div", { class: "notice" }, app.notice));
-  if (app.mode === "builder" && app.builder) parts.push(builderScreen());
-  else if (app.mode === "setup" && app.setup) parts.push(setupScreen());
-  else if (app.mode === "picker" || !app.run) parts.push(pickerScreen());
-  else if (app.mode === "dashboard") parts.push(dashboardScreen());
-  else if (app.mode === "log") parts.push(logScreen());
-  else if (app.mode === "summary") parts.push(summaryScreen());
-  else if (app.mode === "replay") parts.push(replayScreen());
+  if (r.name === "build" && app.builder) parts.push(builderScreen());
+  else if (r.name === "setup" && app.setup) parts.push(setupScreen());
+  else if (r.name === "scenarios") parts.push(scenariosScreen());
+  else if (r.name === "my") parts.push(myScreen());
+  else if (r.name === "privacy") parts.push(privacyScreen());
+  else if (r.name === "run" && app.run) parts.push(runScreen());
+  else parts.push(homeScreen());
   root.replaceChildren(...parts);
+  const side = document.getElementById("side");
+  if (side) side.replaceChildren(...sideBar().filter(Boolean));
 }
 
 async function init() {
-  const logo = document.querySelector(".top h1");
-  if (logo) { logo.title = "Home"; logo.addEventListener("click", () => { if (app.mode !== "builder" || confirm("Leave the builder? Unsaved changes are lost.")) { app.builder = null; backToPicker(); } }); }
+  window.addEventListener("hashchange", route);
   try {
     const [list, meta] = await Promise.all([api("GET", "/scenarios"), api("GET", "/meta")]);
     app.scenarios = list.scenarios;
     app.meta = meta;
-    await loadLists();
     const r = meta.retention;
     const days = Math.round(r.runExpiresAfterMinutes / 1440);
     document.getElementById("foot").textContent = r.persistent
       ? `Data: runs are anonymous and saved in a database on the server; deleted after ${days >= 1 ? days + " day(s)" : r.runExpiresAfterMinutes + " minutes"} without activity, or when deleted. This browser remembers which runs are yours.`
       : `Data: runs are anonymous and kept in server memory only; deleted after ${r.runExpiresAfterMinutes} minutes of inactivity, on reset of the server, or when deleted.`;
   } catch (e) { app.error = e.message; }
-  render();
+  await route();
 }
 init();

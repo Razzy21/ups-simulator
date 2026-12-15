@@ -75,6 +75,9 @@ class Simulation:
         self._start_values = dict(self.values)
         self._pending: list[str] = []                 # event ids waiting for a decision (FIFO)
         self._bottlenecks: dict[str, tuple[str, int]] = {}  # event id -> (label, day opened)
+        self._extra: dict[int, list[tuple[str, dict]]] = {}  # day -> follow-up events triggered by decisions
+        self._cancelled: set[str] = set()                     # events a decision prevented
+        self._fired: set[str] = set()
         self.project = (ProjectState(self.scenario.project, self.settings, self.scenario.duration_days)
                         if self.scenario.project else None)
         self.history: list[dict] = []
@@ -149,13 +152,19 @@ class Simulation:
             if m.daily_drift:
                 self._set(m.id, self.values[m.id] + m.daily_drift)
         for ev in self.scenario.events_on(self.day):
-            self._fire(ev)
+            if ev.id not in self._cancelled and ev.id not in self._fired:
+                self._fire(ev)
+        for eid, cause in self._extra.pop(self.day, []):
+            if eid not in self._cancelled and eid not in self._fired:
+                self._fire(self.scenario.event(eid), cause)
         if self.project:
             self.project.work_day(self.day, self._productivity())
         self.series.append(self._series_point())
 
-    def _fire(self, ev) -> None:
+    def _fire(self, ev, cause: dict | None = None) -> None:
         before = dict(self.values)
+        self._fired.add(ev.id)
+        proj_before = self._projection() if self.project and not ev.impacts.empty else None
         applied = self._apply(ev.effects)
         impacts = self.project.apply(ev.impacts, self.day, ev.title) if self.project else []
         if ev.risk and self.project:
@@ -169,6 +178,7 @@ class Simulation:
             "type": "event", "day": self.day, "eventId": ev.id, "title": ev.title,
             "description": ev.description, "effects": applied, "bottleneck": ev.bottleneck,
             "decisionRequired": ev.decision_id is not None, "impacts": impacts, "risk": ev.risk,
+            "causedBy": cause, "domino": self._domino(proj_before),
             "measuresBefore": before, "measuresAfter": dict(self.values),
         })
 
@@ -196,9 +206,17 @@ class Simulation:
         if option is None:
             raise InvalidOptionError(f"'{option_id}' is not an option for this decision.")
         before = dict(self.values)
+        proj_before = self._projection() if self.project and not option.impacts.empty else None
         applied = self._apply(option.effects)
         impacts = (self.project.apply(option.impacts, self.day, f"Decision: {option.label}", from_tomorrow=True)
                    if self.project else [])
+        for eid in option.cancels:
+            self._cancelled.add(eid)
+        cause = {"day": self.day, "optionLabel": option.label, "eventTitle": ev.title}
+        for eid, after in option.triggers:
+            target = self.scenario.event(eid)
+            when = self.day + after if after else max(target.day, self.day + 1)
+            self._extra.setdefault(when, []).append((eid, cause))
         resolved = []
         for ref in option.resolves:
             if ref in self._bottlenecks:
@@ -211,6 +229,7 @@ class Simulation:
             "type": "decision", "day": self.day, "eventId": ev.id, "eventTitle": ev.title,
             "decisionId": dec.id, "prompt": dec.prompt, "optionId": option.id,
             "optionLabel": option.label, "tradeoff": option.tradeoff, "effects": applied, "impacts": impacts,
+            "domino": self._domino(proj_before),
             "resolvedBottlenecks": resolved, "measuresBefore": before, "measuresAfter": dict(self.values),
         })
 
@@ -290,6 +309,47 @@ class Simulation:
         v = self.values[m.id] + m.daily_drift * max(0, day - self.day)
         return round(min(m.max, max(m.min, v)), 2)
 
+    def _future(self):
+        """The project worked forward from today with no further events."""
+        p = self.project
+        if p.finish_day is not None:
+            return p
+        morale = self._morale_measure()
+
+        def prod_for(d: int) -> float:
+            if morale is None:
+                return 1.0
+            return self._productivity(self.values[morale.id] + morale.daily_drift * (d - self.day))
+
+        return p.run_forward(self.day, prod_for, limit=max(self.horizon_limit, self.day + 1))
+
+    def _projection(self) -> dict:
+        fut = self._future()
+        finish = fut.finish_day or fut.daily[-1]["day"]
+        return {"finish": finish, "cost": round(fut.spent, 2),
+                "quality": self._projected_measure("quality", max(self.scenario.duration_days, finish)),
+                "tasks": {tid: t["finish"] for tid, t in fut.tasks.items()}}
+
+    def _domino(self, before: dict | None) -> dict | None:
+        """How one event or decision rippled through the plan: tasks pushed, finish day, cost."""
+        if before is None:
+            return None
+        after = self._projection()
+        p = self.project
+        moved = []
+        for tid, b in before["tasks"].items():
+            a = after["tasks"].get(tid)
+            if a is not None and b is not None and a != b:
+                moved.append({"task": tid, "title": p.tasks[tid]["title"], "before": b, "after": a, "shift": a - b})
+        moved.sort(key=lambda m: (-abs(m["shift"]), m["after"]))
+        out = {"finishBefore": before["finish"], "finishAfter": after["finish"],
+               "costBefore": before["cost"], "costAfter": after["cost"],
+               "qualityBefore": before["quality"], "qualityAfter": self._projected_measure("quality", max(self.scenario.duration_days, after["finish"])),
+               "deadline": p.deadline, "tasks": moved[:6], "tasksMoved": len(moved)}
+        if not moved and out["finishBefore"] == out["finishAfter"] and abs(out["costAfter"] - out["costBefore"]) < 1:
+            return None
+        return out
+
     def forecast(self) -> dict | None:
         """Projected finish, cost, quality and chance of success if nothing else happens."""
         p = self.project
@@ -298,14 +358,7 @@ class Simulation:
         if p.finish_day is not None:
             finish, cost = p.finish_day, p.spent
         else:
-            morale = self._morale_measure()
-
-            def prod_for(d: int) -> float:
-                if morale is None:
-                    return 1.0
-                return self._productivity(self.values[morale.id] + morale.daily_drift * (d - self.day))
-
-            fut = p.run_forward(self.day, prod_for, limit=max(self.horizon_limit, self.day + 1))
+            fut = self._future()
             finish, cost = fut.finish_day or fut.daily[-1]["day"], fut.spent
         end_day = max(self.scenario.duration_days, finish)
         quality = self._projected_measure("quality", end_day)
@@ -356,6 +409,7 @@ class Simulation:
         if p is None:
             return None
         crit = set(critical_path(p))
+        fut = self._future()
         shortage_tasks = {tid for tids in p.today["shortages"].values() for tid in tids}
         plan_finish = self.baseline["taskFinish"]
 
@@ -396,6 +450,8 @@ class Simulation:
                 "done": round(min(t["done"], t["effort"]), 2), "progress": round(100 * min(1, t["done"] / t["effort"]), 1),
                 "status": task_status(t), "dependsOn": list(t["depends_on"]), "start": t["start"], "finish": t["finish"],
                 "plannedFinish": plan_finish.get(t["id"]), "critical": t["id"] in crit,
+                "plannedStart": self.baseline["taskStart"].get(t["id"]),
+                "forecastStart": fut.tasks[t["id"]]["start"], "forecastFinish": fut.tasks[t["id"]]["finish"],
                 "waitingDays": t["waiting_days"], "blockedDays": t["blocked_days"],
             } for t in p.tasks.values()],
             "team": [{
@@ -497,6 +553,8 @@ class Simulation:
                            for m in self.scenario.milestones],
             "series": self.series, "feed": list(reversed(self.history[-8:])),
             "historyLength": len(self.history),
+            "decisionDays": [{"day": e["day"], "label": e["optionLabel"], "event": e["eventTitle"]}
+                             for e in self.history if e["type"] == "decision"],
             "project": proj,
         }
 

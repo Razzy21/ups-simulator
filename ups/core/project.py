@@ -371,6 +371,7 @@ def build_baseline(project: Project, settings: ProjectSettings, deadline_default
         "work": [round(p["work"] / total, 4) for p in plan.daily],     # planned fraction done, by day
         "spent": [p["spent"] for p in plan.daily],
         "taskFinish": {tid: t["finish"] for tid, t in plan.tasks.items()},
+        "taskStart": {tid: t["start"] for tid, t in plan.tasks.items()},
     }
 
 

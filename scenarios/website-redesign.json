@@ -12,6 +12,7 @@
     "Every measure slowly erodes each day as ordinary project pressure; good decisions offset it.",
     "Money, tasks and people are a simplified model: salaries are paid every day until the last task is done.",
     "Low morale slows the team down: productivity falls as the morale measure drops.",
+    "Some choices have follow-up consequences later in the project, and some prevent later problems.",
     "Budget EUR 80,000 for a team of seven. Quality target 70."
   ],
   "project": {
@@ -443,6 +444,44 @@
           "delta": 2
         }
       ]
+    },
+    {
+      "id": "bug-returns",
+      "day": 28,
+      "title": "Checkout bug returns in testing",
+      "description": "The workaround breaks on two browsers during testing.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -4
+        }
+      ],
+      "impacts": {
+        "delays": [
+          {
+            "task": "testing",
+            "days": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "launch-bugs",
+      "day": 28,
+      "title": "Bugs slip into the launch build",
+      "description": "With less testing, visitors find broken links on launch week.",
+      "conditional": true,
+      "effects": [
+        {
+          "measure": "quality",
+          "delta": -6
+        },
+        {
+          "measure": "morale",
+          "delta": -2
+        }
+      ]
     }
   ],
   "decisions": [
@@ -785,7 +824,13 @@
                 "days": 1
               }
             ]
-          }
+          },
+          "triggers": [
+            {
+              "event": "bug-returns",
+              "afterDays": 5
+            }
+          ]
         },
         {
           "id": "descope",
@@ -841,7 +886,13 @@
                 "days": -1
               }
             ]
-          }
+          },
+          "triggers": [
+            {
+              "event": "launch-bugs",
+              "afterDays": 3
+            }
+          ]
         },
         {
           "id": "cut-scope",
