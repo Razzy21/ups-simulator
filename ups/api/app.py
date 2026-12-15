@@ -188,6 +188,9 @@ def create_app(settings: Optional[Settings] = None, clock=None) -> FastAPI:
             # Method, path, status and time only. Never tokens, headers or bodies.
             log.info("%s %s -> %s (%.0f ms)", request.method, path, response.status_code,
                      (time.perf_counter() - started) * 1000)
+        else:
+            # Pages and static files: browsers must check for a newer version after each deploy.
+            response.headers["Cache-Control"] = "no-cache"
         return response
 
     # ----- errors ----------------------------------------------------------
