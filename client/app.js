@@ -877,8 +877,23 @@ function sideBar() {
     h("div", { class: "sfoot" },
       h("a", { class: "btnlink newproj", href: "#/build" }, "+ New project"),
       item("#/privacy", "🔒", "Privacy & data", r.name === "privacy"),
+      themeButton(),
       h("div", { class: "team" }, "ECE Team G5.1")),
   ];
+}
+
+function currentTheme() { return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark"; }
+function themeButton() {
+  const light = currentTheme() === "light";
+  return h("button", { class: "ghost slink themebtn", "aria-pressed": light ? "true" : "false",
+    title: "Switch between the dark and the light colours. Light works better on projectors.",
+    onclick: () => {
+      const t = currentTheme() === "light" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", t);
+      try { localStorage.setItem("upsTheme", t); } catch (_) { /* not saved, still switched */ }
+      render();
+    } },
+    h("span", { class: "sicon", "aria-hidden": "true" }, light ? "☾" : "☀"), light ? "Dark mode" : "Light mode");
 }
 
 // ---------- home ----------
