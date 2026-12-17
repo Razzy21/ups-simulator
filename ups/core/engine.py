@@ -465,7 +465,10 @@ class Simulation:
             } for m in p.members.values()],
             "resources": [{
                 "id": rid, "label": r.label, "kind": r.kind, "unit": r.unit, "available": p.stock[rid],
-                "inUse": in_use[rid], "shortage": rid in p.today["shortages"],
+                "inUse": in_use[rid], "shortage": rid in p.today["shortages"], "initial": r.quantity,
+                "usedBy": [{"task": t["title"], "quantity": q,
+                            "status": "done" if p._is_done(t) else "started" if t["start"] is not None else "not started"}
+                           for t in p.tasks.values() for (res, q) in t["needs"] if res == rid],
                 "waitingTasks": p.today["shortages"].get(rid, []), "shortageDays": p.shortage_days[rid],
             } for rid, r in p.resource_info.items()],
             "risks": [{
@@ -553,9 +556,33 @@ class Simulation:
                            for m in self.scenario.milestones],
             "series": self.series, "feed": list(reversed(self.history[-8:])),
             "historyLength": len(self.history),
-            "decisionDays": [{"day": e["day"], "label": e["optionLabel"], "event": e["eventTitle"]}
-                             for e in self.history if e["type"] == "decision"],
+            "decisionDays": [{"number": i, "day": e["day"], "label": e["optionLabel"], "event": e["eventTitle"],
+                              "eventId": e["eventId"]}
+                             for i, e in enumerate((e for e in self.history if e["type"] == "decision"), 1)],
             "project": proj,
+        }
+
+    # ----- going back -------------------------------------------------------
+    def actions_before_decision(self, number: int) -> list[dict]:
+        """The recorded actions up to (not including) decision `number` (1 = first decision).
+        Replaying them stops with that decision waiting again, so it can be made differently."""
+        seen = 0
+        for i, a in enumerate(self.actions):
+            if a["type"] == "decision":
+                seen += 1
+                if seen == number:
+                    return [dict(x) for x in self.actions[:i]]
+        raise InvalidOptionError(f"There is no decision number {number} in this run.")
+
+    def strategy(self) -> dict:
+        """A short description of this run's choices and outcome, for comparing strategies."""
+        f = self.forecast()
+        return {
+            "scenarioId": self.scenario.id, "title": self.settings.name or self.scenario.title,
+            "day": self.day, "status": self.status, "score": self.health_summary()["overallScore"],
+            "decisions": [{"day": e["day"], "event": e["eventTitle"], "option": e["optionLabel"]}
+                          for e in self.history if e["type"] == "decision"],
+            "forecast": f,
         }
 
     # ----- replay ----------------------------------------------------------

@@ -3,7 +3,8 @@
 
 const app = { scenarios: [], projects: [], myRuns: [], info: null, run: null, history: [], summary: null,
               frames: [], mode: "picker", tab: "overview", prev: null, notice: null, error: null,
-              replayStep: 0, timer: null, setup: null, preview: null, advice: null, meta: null };
+              replayStep: 0, timer: null, setup: null, preview: null, advice: null, meta: null,
+              selected: null, compareRuns: null };
 let token = sessionStorage.getItem("upsToken") || "";
 
 // ---------- helpers ----------
@@ -121,7 +122,9 @@ async function route() {
     if (r.name === "run") {
       await ensureRun(r.id);
       const id = app.run.runId;
-      if (r.page === "log") app.history = (await api("GET", `/runs/${id}/history`)).entries;
+      if (r.page === "log" || r.page === "timeline") app.history = (await api("GET", `/runs/${id}/history`)).entries;
+      if (r.page === "compare") await loadCompare();
+      if (r.page === "play") await autoPreview();
       if (r.page === "advisor" && !app.advice) app.advice = await api("GET", `/runs/${id}/advice`);
       if (r.page === "report") {
         if (app.run.status === "complete") {
@@ -153,10 +156,24 @@ function setRun(run) {
   app.prev = app.run ? Object.fromEntries(app.run.measures.map((m) => [m.id, m.value])) : null;
   app.run = run;
   app.preview = null;
+  app.selected = null;
+}
+// Compare strategies automatically whenever a decision is waiting, so every option shows its forecast.
+async function autoPreview() {
+  const r = app.run;
+  if (r && r.project && r.pendingDecision && !app.preview) {
+    try { app.preview = (await api("GET", `/runs/${r.runId}/decisions/preview`)).options; } catch (_) { app.preview = null; }
+  }
+}
+async function loadCompare() {
+  const ids = rememberedIds();
+  if (app.run && !ids.includes(app.run.runId)) ids.unshift(app.run.runId);
+  const runs = (await api("GET", "/runs/compare?ids=" + ids.slice(0, 20).join(","))).runs;
+  app.compareRuns = runs.filter((x) => x.scenarioId === app.run.scenarioId);
 }
 async function enterRun(run) {
   app.info = await api("GET", "/scenarios/" + run.scenarioId);
-  app.prev = null; app.run = null; app.advice = null; app.summary = null; app.notice = null;
+  app.prev = null; app.run = null; app.advice = null; app.summary = null; app.notice = null; app.compareRuns = null;
   setRun(run);
   remember(run.runId);
   go(runHash(run.status === "complete" ? "report" : "play"));
@@ -196,6 +213,16 @@ const advance = (body) => act(async () => {
   setRun(await api("POST", `/runs/${app.run.runId}/advance`, body));
   await afterChange();
 });
+const rewind = (n, d) => {
+  if (!confirm(`Go back to day ${d.day} and choose again for "${d.event}"?\n\nYou chose "${d.label}" last time. ` +
+               "This run is kept, so you can compare both strategies afterwards.")) return;
+  act(async () => {
+    const run = await api("POST", `/runs/${app.run.runId}/rewind`, { decision: n });
+    await enterRun(run);
+    await autoPreview();
+    app.notice = `You went back to day ${run.day}. Choose again: your earlier run is kept, and Compare strategies shows both.`;
+  });
+};
 const decide = (pd, optionId) => act(async () => {
   setRun(await api("POST", `/runs/${app.run.runId}/decisions`, { eventId: pd.eventId, decisionId: pd.decisionId, optionId }));
   const last = app.run.feed[0];
@@ -209,6 +236,7 @@ const compare = () => act(async () => { app.preview = (await api("GET", `/runs/$
 const loadAdvice = () => act(async () => { app.advice = await api("GET", `/runs/${app.run.runId}/advice`); });
 async function afterChange() {
   app.advice = null; app.summary = null;
+  await autoPreview();
   if (app.run.status === "complete") go(runHash("report"));
 }
 const resetRun = () => {
@@ -292,7 +320,7 @@ function timeline(run) {
     track.append(el);
   });
   decisionDays(run).forEach((d) => {
-    const el = h("div", { class: "decmark", title: `Day ${d.day}: ${d.labels.join("; ")}` }, "⚡");
+    const el = h("div", { class: "decmark", title: `Day ${d.day}: ${d.labels.join("; ")}` }, d.numbers.join(","));
     el.style.left = (d.day / span) * 100 + "%";
     track.append(el);
   });
@@ -300,8 +328,9 @@ function timeline(run) {
 }
 function decisionDays(run) {
   const byDay = {};
-  for (const d of run.decisionDays || []) (byDay[d.day] = byDay[d.day] || []).push(d.label);
-  return Object.entries(byDay).map(([day, labels]) => ({ day: Number(day), labels }));
+  for (const d of run.decisionDays || []) (byDay[d.day] = byDay[d.day] || []).push(d);
+  return Object.entries(byDay).map(([day, ds]) => ({ day: Number(day), labels: ds.map((d) => d.label),
+    numbers: ds.map((d) => d.number), items: ds }));
 }
 
 function lineChart(series, span, lines, label) {
@@ -324,12 +353,63 @@ function lineChart(series, span, lines, label) {
 function chart(run) {
   const span = run.horizonDays || run.durationDays;
   const c = lineChart(run.series, span, run.measures.map((m) => ({ min: m.min, max: m.max, get: (p) => p.values[m.id] })), "Measures over time");
+  c.setAttribute("viewBox", "0 -8 400 140");
+  const step = span > 40 ? 10 : 5;
+  for (let d = 0; d <= span; d += step) {
+    const t = svg("text", { x: (d / span) * 388 + 6, y: 129, class: "ctick", "text-anchor": d === 0 ? "start" : "middle" }); t.textContent = "day " + d; c.append(t);
+  }
   for (const d of decisionDays(run)) {
     const x = (d.day / span) * (400 - 12) + 6;
     c.append(svg("line", { x1: x, x2: x, y1: 0, y2: 120, class: "decline" }));
+    const t = svg("text", { x, y: -2, class: "cdec", "text-anchor": "middle" }); t.textContent = "⚡" + d.numbers.join(","); c.append(t);
+    const ti = svg("title"); ti.textContent = `Day ${d.day}: ${d.labels.join("; ")}`; t.append(ti);
   }
   return h("div", null, c,
     h("div", { class: "legend" }, run.measures.map((m, i) => h("span", { class: "k" + i }, m.label)), h("span", { class: "kd" }, "Your decisions")));
+}
+
+function timelineDetail(run) {
+  const days = {};
+  const add = (day, item) => (days[day] = days[day] || []).push(item);
+  for (const ms of run.milestones) add(ms.day, { kind: "ms", ms });
+  for (const e of app.history) add(e.day, { kind: e.type, e });
+  const order = Object.keys(days).map(Number).sort((a, b) => a - b);
+  const deadline = run.project ? run.project.settings.deadlineDays : null;
+  const chips = (e) => {
+    const out = [];
+    for (const m of run.measures) {
+      const a = e.measuresBefore && e.measuresBefore[m.id], b = e.measuresAfter && e.measuresAfter[m.id];
+      if (a == null || b == null || Math.abs(b - a) < 0.05) continue;
+      const good = m.higherIsBetter ? b > a : b < a;
+      out.push(h("span", { class: "chip " + (good ? "pos" : "neg") }, `${m.label} ${Math.round(a)} → ${Math.round(b)}`));
+    }
+    for (const i of e.impacts || []) out.push(h("span", { class: "chip real" }, i.text));
+    return out.length ? h("div", { class: "tchips" }, out) : null;
+  };
+  const item = (it) => {
+    if (it.kind === "ms") {
+      const reached = run.day >= it.ms.day;
+      return h("div", { class: "titem ms" + (reached ? " reached" : "") }, h("span", { class: "ticon" }, "◆"),
+        h("div", null, h("strong", null, "Milestone: " + it.ms.label), h("div", { class: "muted small" }, reached ? "Planned for this day" : "Planned, not reached yet")));
+    }
+    const e = it.e;
+    if (e.type === "decision") {
+      const dn = (run.decisionDays || []).find((x) => x.eventId === e.eventId && x.day === e.day);
+      return h("div", { class: "titem dec" }, h("span", { class: "ticon" }, "⚡" + (dn ? dn.number : "")),
+        h("div", { class: "grow" }, h("div", { class: "muted small" }, "Your decision · " + e.eventTitle),
+          h("strong", { class: "tchoice" }, e.optionLabel), h("div", { class: "small" }, e.tradeoff), chips(e)),
+        dn ? h("button", { class: "secondary small-btn", onclick: () => rewind(dn.number, dn) }, "↶ Choose again") : null);
+    }
+    return h("div", { class: "titem ev" + (e.causedBy ? " follow" : "") }, h("span", { class: "ticon" }, e.decisionRequired ? "!" : "●"),
+      h("div", null, h("strong", null, e.title),
+        e.causedBy ? h("span", { class: "badge warning tiny" }, `because of your day ${e.causedBy.day} choice`) : null,
+        h("div", { class: "small muted" }, e.description), chips(e)));
+  };
+  return h("div", { class: "card" }, h("h2", null, "Day by day"),
+    h("p", { class: "muted small" }, "Everything that happened, in order: events (●), events that needed a decision (!), your decisions (⚡) and the planned milestones (◆). Coloured chips show how each one moved the measures."),
+    order.length ? h("div", { class: "tdetail" }, order.map((d) => h("div", { class: "tday" + (deadline && d > deadline ? " late" : "") },
+      h("div", { class: "tdaynum" }, h("span", null, "DAY"), h("strong", null, d), deadline && d === deadline ? h("small", null, "deadline") : null),
+      h("div", { class: "titems" }, days[d].map(item))))) : h("p", { class: "muted" }, "Nothing has happened yet."));
 }
 
 function assumptions() {
@@ -338,40 +418,83 @@ function assumptions() {
     h("ul", null, app.info.assumptions.map((a) => h("li", null, a))));
 }
 
-function previewTable(pd) {
+function bestOptions(rows) {
+  if (!rows || rows.length < 2) return {};
+  const pick = (get, low) => rows.reduce((b, r) => ((low ? get(r) < get(b) : get(r) > get(b)) ? r : b), rows[0]).optionId;
+  return { fast: pick((r) => r.forecast.finishDay, true), cheap: pick((r) => r.forecast.finalCost, true),
+           chance: pick((r) => r.forecast.chances.success, false) };
+}
+function chanceLevel(x) { return x >= 60 ? "ok" : x >= 30 ? "warning" : "critical"; }
+function previewTable() {
   if (!app.preview) return null;
-  const rows = app.preview;
-  const best = (key, low) => rows.reduce((b, r) => (low ? r.forecast[key] < b.forecast[key] : r.forecast[key] > b.forecast[key]) ? r : b, rows[0]).optionId;
-  const fast = best("finishDay", true), cheap = best("finalCost", true);
+  const rows = app.preview, best = bestOptions(rows);
   return h("div", { class: "preview" },
-    h("h3", null, "Compare strategies: what the simulator expects after each option"),
+    h("h3", null, "Compare strategies side by side"),
     h("div", { class: "scroll" }, h("table", { class: "data" },
       h("thead", null, h("tr", null, ["Option", "Finish day", "Final cost", "Quality", "Health", "Chance of success"].map((c) => h("th", null, c)))),
       h("tbody", null, rows.map((r) => {
         const f = r.forecast;
-        return h("tr", null,
+        return h("tr", { class: r.optionId === app.selected ? "sel" : "" },
           h("td", null, h("strong", null, r.label)),
-          h("td", { class: r.optionId === fast ? "good" : "" }, `${f.finishDay}`, f.daysLate ? h("small", { class: "down" }, ` (${f.daysLate} late)`) : null),
-          h("td", { class: r.optionId === cheap ? "good" : "" }, money(f.finalCost), f.costOverrun ? h("small", { class: "down" }, " over") : null),
+          h("td", { class: r.optionId === best.fast ? "good" : "" }, `Day ${f.finishDay}`, f.daysLate ? h("small", { class: "down" }, ` (${f.daysLate} late)`) : h("small", { class: "up" }, " on time")),
+          h("td", { class: r.optionId === best.cheap ? "good" : "" }, money(f.finalCost), f.costOverrun ? h("small", { class: "down" }, ` (${money(f.costOverrun)} over)`) : null),
           h("td", null, f.quality == null ? "–" : `${f.quality} / ${f.qualityTarget}`),
-          h("td", null, r.score),
-          h("td", null, h("strong", null, f.chances.success + "%")));
+          h("td", null, r.score + " / 100"),
+          h("td", { class: r.optionId === best.chance ? "good" : "" }, h("span", { class: "chance " + chanceLevel(f.chances.success) }, f.chances.success + "%")));
       })))),
-    h("p", { class: "muted" }, "Forecasts assume nothing else goes wrong. Chances include the risks still open."));
+    h("p", { class: "muted small" }, "Chance of success = how often the project ends on time, within budget and at the quality target when the open risks are simulated many times. Forecasts assume nothing else goes wrong."));
+}
+
+function optionCard(pd, o, fc, best) {
+  const on = app.selected === o.id;
+  const f = fc && fc.forecast;
+  const tags = [];
+  if (best.chance === o.id) tags.push(h("span", { class: "otag ok" }, "Best chance"));
+  if (best.fast === o.id) tags.push(h("span", { class: "otag" }, "Fastest"));
+  if (best.cheap === o.id) tags.push(h("span", { class: "otag" }, "Cheapest"));
+  const pickIt = () => { app.selected = o.id; render(); };
+  return h("div", { class: "option" + (on ? " selected" : ""), role: "radio", "aria-checked": on ? "true" : "false", tabindex: 0,
+                    onclick: pickIt, onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickIt(); } } },
+    h("div", { class: "ohead" }, h("span", { class: "radio", "aria-hidden": "true" }, on ? "✓" : ""), h("strong", null, o.label)),
+    tags.length ? h("div", { class: "otags" }, tags) : null,
+    h("p", null, o.tradeoff),
+    f ? h("div", { class: "ostats" },
+      h("div", { class: "ochance " + chanceLevel(f.chances.success) }, h("span", null, f.chances.success + "%"), h("small", null, "chance of success")),
+      h("div", { class: "ofacts" },
+        h("div", null, "Finish ", h("strong", { class: f.daysLate ? "down" : "up" }, "day " + f.finishDay), f.daysLate ? ` (${f.daysLate} late)` : " (on time)"),
+        h("div", null, "Cost ", h("strong", { class: f.costOverrun ? "down" : "up" }, money(f.finalCost))),
+        f.quality == null ? null : h("div", null, "Quality ", h("strong", { class: f.quality >= f.qualityTarget ? "up" : "down" }, f.quality), ` / ${f.qualityTarget}`)))
+      : null);
 }
 
 function decisionPanel(pd) {
-  return h("div", { class: "card decision" },
-    h("h2", null, "Decision needed: ", pd.eventTitle),
+  const fc = app.preview ? Object.fromEntries(app.preview.map((x) => [x.optionId, x])) : {};
+  const best = bestOptions(app.preview);
+  const sel = pd.options.find((o) => o.id === app.selected);
+  return h("div", { class: "card decision", id: "decision" },
+    h("div", { class: "dhead" }, h("span", { class: "dday-big" }, "⚡ DAY " + app.run.day), h("h2", null, "Decision needed: ", pd.eventTitle)),
     h("p", null, pd.eventDescription),
-    h("p", null, h("strong", null, pd.prompt)),
-    h("div", { class: "options" }, pd.options.map((o) => h("div", { class: "option" },
-      h("strong", null, o.label), h("p", null, o.tradeoff),
-      h("button", { onclick: () => decide(pd, o.id) }, "Choose this")))),
-    app.run.project ? (app.preview ? previewTable(pd)
-      : h("p", null, h("button", { class: "secondary", onclick: compare }, "Compare strategies"),
-          h("span", { class: "muted" }, "  See the forecast for each option before you choose."))) : null,
+    h("p", { class: "dprompt" }, pd.prompt),
+    h("div", { class: "options", role: "radiogroup", "aria-label": pd.prompt }, pd.options.map((o) => optionCard(pd, o, fc[o.id], best))),
+    h("div", { class: "confirmbar" + (sel ? " ready" : "") },
+      sel ? [h("span", { class: "grow" }, "Your choice: ", h("strong", null, sel.label)),
+             h("button", { class: "confirm", onclick: () => decide(pd, sel.id) }, "✔ Confirm this choice")]
+          : h("span", { class: "muted" }, "Click an option to select it, then confirm.")),
+    previewTable(),
     pd.queued ? h("p", { class: "muted" }, `${pd.queued} more decision(s) waiting after this one.`) : null);
+}
+
+// Decisions taken so far, each with a button to go back and choose again.
+function decisionsSoFar(r, title) {
+  const ds = r.decisionDays || [];
+  if (!ds.length) return null;
+  return h("div", { class: "card" }, h("h2", null, title || "Your decisions so far"),
+    h("ol", { class: "dlist" }, ds.map((d) => h("li", null,
+      h("span", { class: "day dday" }, "⚡ Day " + d.day),
+      h("span", { class: "grow" }, h("span", { class: "muted small" }, d.event), h("br"), h("strong", null, d.label)),
+      h("button", { class: "secondary small-btn", onclick: () => rewind(d.number, d), title: "Start a copy of this run from that day and choose again" }, "↶ Choose again")))),
+    h("p", { class: "muted small" }, "Choose again starts a copy of this run from that day. This run stays as it is, so you can ",
+      h("a", { href: runHash("compare") }, "compare the strategies"), "."));
 }
 
 function dominoChain(d) {
@@ -416,7 +539,9 @@ function entryView(e) {
       e.bottleneck ? h("div", { class: "muted" }, "New bottleneck: " + e.bottleneck) : null,
       e.decisionRequired ? h("div", { class: "muted" }, "This needed a decision.") : null);
   }
+  const dn = app.run && (app.run.decisionDays || []).find((x) => x.eventId === e.eventId && x.day === e.day);
   return h("li", { class: "decision-entry" }, h("span", { class: "day dday" }, "⚡ Day " + e.day + " · decision"), h("strong", null, "You decided: " + e.optionLabel),
+    dn && app.route && app.route.page === "log" ? h("button", { class: "secondary small-btn noprint rewind-btn", onclick: () => rewind(dn.number, dn) }, "↶ Choose again") : null,
     h("div", { class: "muted" }, e.prompt),
     h("div", null, "Why it mattered: " + e.tradeoff),
     h("div", null, effectChips(e.effects, e.impacts)),
@@ -449,7 +574,7 @@ function gantt(r) {
   const p = r.project, tasks = p.tasks;
   const endOf = (t) => t.finish || t.forecastFinish || t.plannedFinish || r.day;
   const span = Math.max(p.settings.deadlineDays, r.day, ...tasks.map(endOf), ...tasks.map((t) => t.plannedFinish || 0)) + 1;
-  const L = 230, W = 1000, RH = 30, top = 34, H = top + tasks.length * RH + 10;
+  const L = 250, W = 1000, RH = 40, top = 40, H = top + tasks.length * RH + 10;
   const x = (day) => L + (day / span) * (W - L - 10);
   const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "gantt", role: "img", "aria-label": "Gantt chart of tasks" });
   for (let d = 0; d <= span; d += span > 40 ? 10 : 5) {
@@ -469,9 +594,12 @@ function gantt(r) {
   tasks.forEach((t, i) => {
     const y = yOf(i);
     if (i % 2 === 0) root.append(svg("rect", { x: 0, y, width: W, height: RH, class: "stripe" }));
-    const label = svg("text", { x: 8, y: y + RH / 2 + 4, class: "tlabel" + (t.critical && t.status !== "done" ? " crit" : "") });
-    label.textContent = (t.title.length > 30 ? t.title.slice(0, 29) + "…" : t.title);
+    const label = svg("text", { x: 8, y: y + 16, class: "tlabel" + (t.critical && t.status !== "done" ? " crit" : "") });
+    label.textContent = (t.title.length > 32 ? t.title.slice(0, 31) + "…" : t.title);
     root.append(label);
+    const who = svg("text", { x: 8, y: y + 31, class: "towner" });
+    who.textContent = "👤 " + t.assigneeName + (t.reassigned ? " (reassigned)" : "");
+    root.append(who);
     if (t.plannedStart && t.plannedFinish) {
       root.append(svg("rect", { x: x(t.plannedStart - 1), y: y + 6, width: Math.max(2, x(t.plannedFinish) - x(t.plannedStart - 1)), height: RH - 12, rx: 4, class: "planned" }));
     }
@@ -498,15 +626,19 @@ function gantt(r) {
   if (r.day) vline(r.day, "today", "TODAY");
   for (const d of decisionDays(r)) {
     root.append(svg("line", { x1: x(d.day), x2: x(d.day), y1: top - 6, y2: H, class: "decision" }));
-    const m = svg("text", { x: x(d.day), y: top - 26, class: "decision-t", "text-anchor": "middle" }); m.textContent = "⚡"; root.append(m);
+    const m = svg("text", { x: x(d.day), y: top - 26, class: "decision-t", "text-anchor": "middle" }); m.textContent = "⚡" + d.numbers.join(","); root.append(m);
     const ti = svg("title"); ti.textContent = `Your decision on day ${d.day}: ${d.labels.join("; ")}`; m.append(ti);
   }
+  const ds = r.decisionDays || [];
   return h("div", { class: "card" }, h("h2", null, "Gantt chart"),
     h("div", { class: "scroll" }, root),
     h("div", { class: "legend" },
       h("span", { class: "kplan" }, "Plan"), h("span", { class: "kdone" }, "Done"), h("span", { class: "kfut" }, "Forecast"),
       h("span", { class: "kcrit" }, "Critical path"), h("span", { class: "kd" }, "Your decisions"), h("span", { class: "kb" }, "Deadline")),
-    h("p", { class: "muted small" }, "Lines show which task waits for which. A delay on the critical path (amber) pushes the finish day."));
+    ds.length ? h("div", { class: "gkey" }, h("div", { class: "mlabel" }, "Decisions on the chart"),
+      h("ol", { class: "gkeylist" }, ds.map((d) => h("li", null, h("span", { class: "gnum" }, "⚡" + d.number),
+        h("span", { class: "day dday" }, "Day " + d.day), h("span", { class: "muted" }, d.event + " → "), h("strong", null, d.label))))) : null,
+    h("p", { class: "muted small" }, "Each row is a task, with the person responsible (👤) under its name. The dashed box is the original plan; the coloured bar is when the task really ran (green = done) or is now expected to run (faded). Thin lines show which task waits for which. Red +Nd = finished N days later than planned. A delay on the critical path (amber) pushes the finish day."));
 }
 
 function tasksTab(p) {
@@ -515,9 +647,24 @@ function tasksTab(p) {
   const lvl = { active: "ok", slowed: "warning", blocked: "critical", waiting: "warning", ready: "", pending: "", done: "ok" };
   const names = Object.fromEntries(p.tasks.map((t) => [t.id, t.title]));
   const tasks = [...p.tasks].sort((a, b) => order[a.status] - order[b.status]);
+  const lateBy = (t) => {
+    const end = t.finish || t.forecastFinish;
+    if (!end || !t.plannedFinish) return h("span", { class: "muted" }, "–");
+    const dl = end - t.plannedFinish;
+    const txt = dl > 0 ? `${dl} day(s) late` : dl < 0 ? `${-dl} day(s) early` : "on time";
+    return h("span", { class: dl > 0 ? "down" : "up" }, txt + (t.finish ? "" : " (expected)"));
+  };
   return h("div", { class: "card" }, h("h2", null, "Tasks and dependencies"),
+    h("p", { class: "lead small" }, "Every piece of work in the project, who does it, how far it is, and which tasks must finish before it can start."),
+    h("details", { class: "howto" }, h("summary", null, "How to read this table"),
+      h("ul", { class: "bullets" },
+        h("li", null, h("strong", null, "Progress: "), "days of work done out of the days needed. If a task needs more work than planned, it says \"Grew from X to Y days\"."),
+        h("li", null, h("strong", null, "Status: "), "Done; In progress; Slowed (not enough equipment); Blocked (material missing); Waiting for people (the owner is busy or away); Waiting on others (an earlier task is not finished); Ready (can start)."),
+        h("li", null, h("strong", null, "Depends on: "), "the tasks that must be finished first. If one of them is late, this task starts late too: that is the domino effect."),
+        h("li", null, h("strong", null, "Planned finish / Finished: "), "the day in the original plan, and the day it really finished (or is expected to). Red means later than planned, green means on time or early."),
+        h("li", null, h("strong", null, "Critical path: "), "the chain of tasks that sets the finish date. A day lost there is a day lost for the whole project."))),
     h("div", { class: "scroll" }, h("table", { class: "data" },
-      h("thead", null, h("tr", null, ["Task", "Owner", "Progress", "Status", "Depends on", "Planned finish", "Finished"].map((c) => h("th", null, c)))),
+      h("thead", null, h("tr", null, ["Task", "Owner", "Progress", "Status", "Depends on", "Planned finish", "Finished", "Vs plan"].map((c) => h("th", null, c)))),
       h("tbody", null, tasks.map((t) => h("tr", { class: t.critical ? "crit" : "" },
         h("td", null, h("strong", null, t.title), t.critical ? h("span", { class: "badge warning tiny" }, "critical path") : null,
           t.effort > t.plannedEffort + 0.01 ? h("div", { class: "muted small" }, `Grew from ${t.plannedEffort} to ${t.effort} days`) : null),
@@ -526,8 +673,10 @@ function tasksTab(p) {
         h("td", null, h("span", { class: "badge " + lvl[t.status] }, label[t.status])),
         h("td", null, t.dependsOn.length ? t.dependsOn.map((d) => names[d]).join(", ") : "–"),
         h("td", null, t.plannedFinish ? "Day " + t.plannedFinish : "–"),
-        h("td", null, t.finish ? h("span", { class: t.plannedFinish && t.finish > t.plannedFinish ? "down" : "up" }, "Day " + t.finish) : "–")))))),
-    h("p", { class: "muted" }, "Critical path: the chain of remaining work that decides the finish date. Delays here delay the project."));
+        h("td", null, t.finish ? h("span", { class: t.plannedFinish && t.finish > t.plannedFinish ? "down" : "up" }, "Day " + t.finish)
+          : t.forecastFinish ? h("span", { class: "muted" }, "~Day " + t.forecastFinish) : "–"),
+        h("td", null, lateBy(t))))))),
+    h("p", { class: "muted small" }, "~Day = expected finish if nothing else goes wrong."));
 }
 
 function teamTab(p) {
@@ -545,15 +694,40 @@ function teamTab(p) {
           h("td", null, pct(m.utilisation)),
           h("td", null, m.overloadDays),
           h("td", null, m.absentDays))))))),
-    p.resources.length ? h("div", { class: "card" }, h("h2", null, "Equipment and materials"),
-      h("div", { class: "scroll" }, h("table", { class: "data" },
-        h("thead", null, h("tr", null, ["Resource", "Kind", "Available", "In use today", "Status", "Shortage days"].map((c) => h("th", null, c)))),
-        h("tbody", null, p.resources.map((r) => h("tr", null,
-          h("td", null, h("strong", null, r.label)), h("td", null, r.kind),
-          h("td", null, `${r.available} ${r.unit}`), h("td", null, r.kind === "equipment" ? r.inUse : "–"),
-          h("td", null, r.shortage ? h("span", { class: "badge critical" }, "Shortage") : h("span", { class: "badge ok" }, "OK")),
-          h("td", null, r.shortageDays)))))),
-      h("p", { class: "muted" }, "Too little equipment slows a task down; missing material stops it from starting.")) : null);
+    p.resources.length ? resourcesCard(p) : null);
+}
+
+function resourceStatus(r) {
+  const waiting = r.usedBy.filter((u) => u.status === "not started");
+  if (r.shortage) return [h("span", { class: "badge critical" }, "Shortage"), h("div", { class: "small down" }, `${r.waitingTasks.length} task(s) held up today`)];
+  if (r.kind === "material") {
+    const need = waiting.reduce((a, u) => a + u.quantity, 0);
+    if (!waiting.length) return [h("span", { class: "badge ok" }, "All delivered"), h("div", { class: "small muted" }, r.available ? `${r.available} ${r.unit} spare` : "Everything needed is used up, as planned")];
+    if (r.available < need) return [h("span", { class: "badge warning" }, "Not enough"), h("div", { class: "small muted" }, `${need} needed later, ${r.available} in stock`)];
+    return [h("span", { class: "badge ok" }, "Enough"), h("div", { class: "small muted" }, `${need} of ${r.available} still to be used`)];
+  }
+  return [h("span", { class: "badge ok" }, r.inUse ? "In use" : "Free"), h("div", { class: "small muted" }, `${r.available - r.inUse} of ${r.available} free today`)];
+}
+function resourcesCard(p) {
+  const st = { done: "done", started: "in progress", "not started": "not started" };
+  return h("div", { class: "card" }, h("h2", null, "Equipment and materials"),
+    h("p", { class: "lead small" }, "The things the tasks need besides people. There are two kinds:"),
+    h("div", { class: "grid two kinds" },
+      h("div", { class: "kind" }, h("strong", null, "🔧 Equipment (reused)"), h("p", { class: "small" }, "Cranes, scaffolding, test rigs… One unit can serve one task at a time and comes back afterwards. If two tasks need it on the same day, one of them is slowed down.")),
+      h("div", { class: "kind" }, h("strong", null, "📦 Material (used up)"), h("p", { class: "small" }, "Beams, benches, parts… taken from the stock when a task starts and never returned. If there is not enough in stock, the task cannot start until a delivery arrives."))),
+    h("div", { class: "scroll" }, h("table", { class: "data" },
+      h("thead", null, h("tr", null, ["Resource", "Kind", "At the start", "Left now", "In use today", "Needed by", "Status", "Days short"].map((c) => h("th", null, c)))),
+      h("tbody", null, p.resources.map((r) => h("tr", null,
+        h("td", null, h("strong", null, r.label)),
+        h("td", null, r.kind === "equipment" ? "🔧 equipment" : "📦 material"),
+        h("td", null, `${r.initial} ${r.unit}`),
+        h("td", null, `${r.available} ${r.unit}`),
+        h("td", null, r.kind === "equipment" ? `${r.inUse} of ${r.available}` : h("span", { class: "muted" }, "not reused")),
+        h("td", null, r.usedBy.length ? h("ul", { class: "plain compact usedby" }, r.usedBy.map((u) => h("li", null,
+          `${u.task} (${u.quantity})`, " ", h("span", { class: "muted small" }, "· " + st[u.status])))) : "–"),
+        h("td", null, resourceStatus(r)),
+        h("td", null, r.shortageDays ? h("span", { class: "down" }, r.shortageDays) : "0")))))),
+    h("p", { class: "muted small" }, "At the start = the stock on day 0. Left now = what is still in stock today (for material, 0 is normal once every task that needed it has started). Days short = days on which a task was slowed or stopped because this resource ran short."));
 }
 
 function budgetTab(run) {
@@ -634,7 +808,7 @@ const TYPE_LABEL = { software: "Software", hardware: "Hardware", infrastructure:
 const link = (href, label, cls) => h("a", { class: "btnlink " + (cls || ""), href }, label);
 
 // ---------- sidebar ----------
-const RUN_ICONS = { play: "▶", tasks: "☰", team: "👥", budget: "€", risks: "⚠", timeline: "⏱", log: "≣", advisor: "✦", report: "🏁" };
+const RUN_ICONS = { play: "▶", tasks: "☰", team: "👥", budget: "€", risks: "⚠", timeline: "⏱", log: "≣", compare: "⇄", advisor: "✦", report: "🏁" };
 function sideBar() {
   const r = app.route || { name: "home" };
   const item = (href, icon, label, on) => h("a", { href, class: "slink" + (on ? " on" : ""), "aria-current": on ? "page" : null },
@@ -775,7 +949,7 @@ function guideBanner(r) {
   let cls = "guide", icon, title, sub, actions;
   if (pd) {
     cls += " alert"; icon = "⚡"; title = "Decision needed: " + pd.eventTitle;
-    sub = "Time is paused. Read the options below" + (p ? ", click Compare strategies to see each forecast," : "") + " then click Choose this.";
+    sub = "Time is paused. " + (p ? "Each option shows its forecast and chance of success. " : "") + "Select an option, then confirm it.";
     if (!app.route || app.route.page !== "play") { actions = [h("a", { class: "btnlink", href: runHash("play") }, "Go to decision")]; }
     actions = actions || [h("button", { onclick: () => { const el = document.querySelector(".card.decision"); if (el) el.scrollIntoView({ behavior: "smooth" }); } }, "Go to decision")];
   } else if (r.status === "complete") {
@@ -804,7 +978,7 @@ function guideBanner(r) {
 function runPages(r) {
   const pages = [["play", "▶ Play"]];
   if (r.project) pages.push(["tasks", "Tasks"], ["team", "Team"], ["budget", "Budget"], ["risks", "Risks"]);
-  pages.push(["timeline", "Timeline"], ["log", "Log"], ["advisor", "Advisor"]);
+  pages.push(["timeline", "Timeline"], ["log", "Log"], ["compare", "Compare strategies"], ["advisor", "Advisor"]);
   if (r.status === "complete") pages.push(["report", "🏁 Report"]);
   return pages;
 }
@@ -812,13 +986,18 @@ function runScreen() {
   const r = app.run, page = app.route.page, p = r.project, blocked = r.status !== "running";
   const bodies = {
     play: playPage, tasks: () => h("div", null, gantt(r), tasksTab(p)), team: () => teamTab(p), budget: () => budgetTab(r), risks: () => risksTab(p),
-    timeline: timelinePage, log: logPage, advisor: advisorPage, report: reportPage, replay: replayScreen,
+    timeline: timelinePage, log: logPage, compare: comparePage, advisor: advisorPage, report: reportPage, replay: replayScreen,
   };
   const body = (p || !["tasks", "team", "budget", "risks"].includes(page)) && bodies[page] ? bodies[page](r) : playPage(r);
   return h("div", null,
     h("div", { class: "bar runbar" },
       h("h2", { class: "grow" }, p ? p.name : r.title),
-      h("span", { class: "badge" }, p ? `Day ${r.day} · deadline ${p.settings.deadlineDays}` : `Day ${r.day} / ${r.durationDays}`),
+      h("div", { class: "daybox" + (p && r.day > p.settings.deadlineDays ? " over" : "") },
+        h("span", { class: "dlabel" }, "DAY"), h("strong", null, r.day),
+        h("span", { class: "dsub" }, p ? (r.day > p.settings.deadlineDays ? `${r.day - p.settings.deadlineDays} past deadline` : `deadline day ${p.settings.deadlineDays}`) : `of ${r.durationDays}`)),
+      p ? h("div", { class: "chancebox " + chanceLevel(p.forecast.chances.success), title: "Chance of finishing on time, within budget and at the quality target" },
+        h("strong", null, p.forecast.final ? (p.forecast.chances.success ? "✓" : "✗") : p.forecast.chances.success + "%"),
+        h("span", { class: "dsub" }, p.forecast.final ? (p.forecast.chances.success ? "succeeded" : "missed a target") : "chance of success")) : null,
       h("button", { disabled: blocked, onclick: () => advance({ untilNextEvent: true }), title: "Run time until the next event" }, "Next event ▸"),
       h("button", { class: "secondary", disabled: blocked, onclick: () => advance({ days: 1 }) }, "+1 day"),
       h("button", { class: "secondary", disabled: blocked, onclick: () => advance({ days: 7 }) }, "+7 days"),
@@ -834,12 +1013,16 @@ function playPage(r) {
     p ? forecastCard(p) : h("div", { class: "card" }, h("h2", null, "Project status"),
       h("span", { class: "big" }, r.projectStatus.score), " ", h("span", { class: "badge " + r.projectStatus.rating.split(" ")[0] }, r.projectStatus.rating)),
     h("div", { class: "grid measures" }, r.measures.map((m) => measureCard(m, m.value, app.prev && app.prev[m.id]))),
+    decisionsSoFar(r),
     latest && !r.pendingDecision ? h("div", { class: "card" }, h("h2", null, "Latest"),
       h("ul", { class: "plain" }, entryView(latest)), link(runHash("log"), "Full log →", "ghost")) : null);
 }
 function timelinePage(r) {
   return h("div", null,
-    h("div", { class: "card" }, h("h2", null, "Timeline"), timeline(r), chart(r)),
+    h("div", { class: "card" }, h("h2", null, "Timeline"),
+      h("p", { class: "muted small" }, "Top: the planned milestones, today and the deadline; the numbered ⚡ markers are your decisions. Bottom: how the four measures changed each day. Hover a ⚡ to see the choice."),
+      timeline(r), chart(r)),
+    timelineDetail(r),
     h("div", { class: "grid two" },
       h("div", { class: "card" }, h("h2", null, "Bottlenecks"),
         r.bottlenecks.length ? h("ul", { class: "plain" }, r.bottlenecks.map((b) => h("li", null,
@@ -849,6 +1032,42 @@ function timelinePage(r) {
         h("span", { class: "big" }, r.projectStatus.score), " ", h("span", { class: "badge " + r.projectStatus.rating.split(" ")[0] }, r.projectStatus.rating),
         h("p", { class: "muted" }, "Overall health from 0 to 100, the average of the four measures."))),
     h("div", { class: "card" }, assumptions()));
+}
+function comparePage(r) {
+  const runs = app.compareRuns || [];
+  const c = cur();
+  const best = (get, low) => runs.length > 1 ? runs.reduce((b, x) => ((low ? get(x) < get(b) : get(x) > get(b)) ? x : b), runs[0]).runId : null;
+  const fast = best((x) => x.forecast.finishDay, true), cheap = best((x) => x.forecast.finalCost, true),
+        likely = best((x) => x.forecast.chances.success, false);
+  const maxD = Math.max(0, ...runs.map((x) => x.decisions.length));
+  const col = (x, i) => h("th", { class: x.runId === r.runId ? "thisrun" : "" },
+    h("div", null, `Strategy ${i + 1}`), h("div", { class: "muted small" }, x.runId === r.runId ? "this run" : x.status === "complete" ? "finished" : "day " + x.day),
+    x.runId === r.runId ? null : h("a", { class: "small", href: `#/run/${x.runId}` + (x.status === "complete" ? "/report" : "") }, "open"));
+  const cell = (x, content, good) => h("td", { class: (x.runId === r.runId ? "thisrun " : "") + (good ? "good" : "") }, content);
+  return h("div", null,
+    h("div", { class: "card" }, h("h2", null, "Compare strategies"),
+      h("p", null, "Every run of ", h("strong", null, app.info ? app.info.title : r.title), " started in this browser, side by side: which option you chose at each decision, and where it led."),
+      runs.length < 2 ? h("div", { class: "notice" }, "Only one strategy so far. Go back to a decision (",
+        h("a", { href: runHash("log") }, "Log"), " or ", h("a", { href: runHash("play") }, "Play"),
+        " page → ↶ Choose again) or play this scenario again, then come back here.") : null,
+      runs.length ? h("div", { class: "scroll" }, h("table", { class: "data compare" },
+        h("thead", null, h("tr", null, h("th", null, ""), runs.map(col))),
+        h("tbody", null,
+          Array.from({ length: maxD }, (_, k) => h("tr", null, h("th", { class: "rowh" }, `⚡ Decision ${k + 1}`,
+            h("div", { class: "muted small" }, (runs.find((x) => x.decisions[k]) || { decisions: [] }).decisions[k].event)),
+            runs.map((x) => cell(x, x.decisions[k] ? [h("strong", null, x.decisions[k].option), h("div", { class: "muted small" }, "day " + x.decisions[k].day)]
+              : h("span", { class: "muted" }, "not reached"))))),
+          h("tr", { class: "sep" }, h("th", { class: "rowh" }, "Finish day"), runs.map((x) => cell(x,
+            [h("strong", null, "Day " + x.forecast.finishDay), x.forecast.daysLate ? h("span", { class: "down small" }, ` ${x.forecast.daysLate} late`) : h("span", { class: "up small" }, " on time")], x.runId === fast))),
+          h("tr", null, h("th", { class: "rowh" }, "Final cost"), runs.map((x) => cell(x,
+            [h("strong", null, money(x.forecast.finalCost, c)), x.forecast.costOverrun ? h("span", { class: "down small" }, ` ${money(x.forecast.costOverrun, c)} over`) : null], x.runId === cheap))),
+          h("tr", null, h("th", { class: "rowh" }, "Quality"), runs.map((x) => cell(x,
+            x.forecast.quality == null ? "–" : [h("strong", { class: x.forecast.quality >= x.forecast.qualityTarget ? "up" : "down" }, x.forecast.quality), ` / ${x.forecast.qualityTarget}`]))),
+          h("tr", null, h("th", { class: "rowh" }, "Health"), runs.map((x) => cell(x, x.score + " / 100"))),
+          h("tr", null, h("th", { class: "rowh" }, "Chance of success"), runs.map((x) => cell(x,
+            h("span", { class: "chance " + chanceLevel(x.forecast.chances.success) }, x.forecast.final ? (x.forecast.chances.success ? "✓ succeeded" : "✗ missed") : x.forecast.chances.success + "%"), x.runId === likely)))))) : null,
+      h("p", { class: "muted small" }, "Green = best among these strategies. For runs still in progress, the finish day, cost and chance are forecasts.")),
+    decisionsSoFar(r, "Try another strategy from this run"));
 }
 function logPage() {
   return h("div", { class: "card" }, h("h2", null, "Run log: what happened and why"),
