@@ -19,7 +19,7 @@ source .venv/bin/activate         # Mac / Linux
 # 2. Install the packages (once)
 pip install -r requirements.txt
 
-# 3. Run the tests (should say "204 passed")
+# 3. Run the tests (should say "206 passed")
 pytest
 
 # 4. Start the app
@@ -71,6 +71,7 @@ Scenarios are the recipes: plain text files in `scenarios/`.
 | Go back to an earlier decision and choose again (the original run is kept) | Play, Log and Timeline pages: ↶ Choose again |
 | Compare strategies: every option's forecast and chance of success before you choose, and your runs side by side | Decision panel, Compare strategies page |
 | Explained tables: tasks, equipment and materials, and a detailed day-by-day timeline | Tasks, Team and Timeline pages |
+| Runs survive a server wipe on free hosting: the browser keeps a backup and restores it | `POST /api/runs/restore` |
 | Unexpected events: supplier delays, failures, absences, budget cuts, regulation | Scenario files |
 | Forecasts: finish day, final cost, quality, and chance of success | Forecast card, `Simulation.forecast()` |
 | Final evaluation and "what could have been done better" | Final report |
@@ -226,6 +227,6 @@ Run one process only (live runs are cached in its memory): `python -m ups.api.ma
 
 ## Project status
 
-Built: simulation core, project model (tasks, budget, team, resources, risks), forecasts and success probability, strategy comparison, rule-based advisor, custom and saved projects, SQLite storage, API, dashboard, run log, final evaluation, replay and reset, nine scenarios (software, hardware, infrastructure and events), a scenario builder so users can bring their own projects, an event generator, validation and security checks, branching decisions, a Gantt chart with domino effects, a PDF report, a privacy page, and 204 automated tests.
+Built: simulation core, project model (tasks, budget, team, resources, risks), forecasts and success probability, strategy comparison, rule-based advisor, custom and saved projects, SQLite storage, API, dashboard, run log, final evaluation, replay and reset, nine scenarios (software, hardware, infrastructure and events), a scenario builder so users can bring their own projects, an event generator, validation and security checks, branching decisions, a Gantt chart with domino effects, a PDF report, a privacy page, and 206 automated tests.
 
 Still to do: rehearse the demo, test with outside users, choose where to host it, and decide whether access controls are needed.

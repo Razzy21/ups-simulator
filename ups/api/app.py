@@ -25,7 +25,7 @@ from ups.core.builder import check_draft, generate_events, new_draft, plan_previ
 from ups.core.scenario import Scenario
 
 from .settings import Settings
-from .store import RunStore
+from .store import RunNotFoundError, RunStore
 
 log = logging.getLogger("ups.api")
 
@@ -97,6 +97,26 @@ class AdvanceIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     days: int = Field(default=1, ge=1, le=365)
     untilNextEvent: bool = False
+
+
+class ActionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    type: Literal["advance", "decision"]
+    days: Optional[int] = Field(default=None, ge=0, le=365)
+    eventId: Optional[str] = Field(default=None, pattern=SLUG)
+    decisionId: Optional[str] = Field(default=None, pattern=SLUG)
+    optionId: Optional[str] = Field(default=None, pattern=SLUG)
+
+
+class RestoreIn(BaseModel):
+    """A run rebuilt from the browser's own backup, after the server lost it (e.g. a restart on
+    free hosting). Runs are deterministic, so settings + actions give back exactly the same run."""
+    model_config = ConfigDict(extra="forbid")
+    runId: str = Field(pattern=r"^[0-9a-f]{32}$")
+    scenarioId: str = Field(pattern=SLUG)
+    settings: Optional[SettingsIn] = None
+    actions: list[ActionIn] = Field(default_factory=list, max_length=1000)
+    resetCount: int = Field(default=0, ge=0, le=100000)
 
 
 class RewindIn(BaseModel):
@@ -220,7 +240,8 @@ def create_app(settings: Optional[Settings] = None, clock=None) -> FastAPI:
 
     # ----- helpers ---------------------------------------------------------
     def state(run_id: str, sim: Simulation) -> dict:
-        return {"runId": run_id, **sim.snapshot()}
+        # actions let the browser keep a backup of the run (see /api/runs/restore)
+        return {"runId": run_id, **sim.snapshot(), "actions": sim.actions}
 
     def scenario_or_404(scenario_id: str):
         sc = scenarios.get(scenario_id)
@@ -454,6 +475,27 @@ def create_app(settings: Optional[Settings] = None, clock=None) -> FastAPI:
     def replay(run_id: str = Path(pattern=RUN_ID)):
         with store.session(run_id) as sim:
             return {"runId": run_id, "frames": sim.replay_frames()}
+
+    @app.post("/api/runs/restore")
+    def restore_run(body: RestoreIn):
+        try:
+            with store.session(body.runId) as sim:          # still on the server: nothing to do
+                return state(body.runId, sim)
+        except RunNotFoundError:
+            pass
+        sc = scenario_or_404(body.scenarioId)
+        core = body.settings.to_core() if body.settings else ProjectSettings()
+        actions = [a.model_dump(exclude_none=True) for a in body.actions]
+        for a in actions:
+            if a["type"] == "advance" and "days" not in a or a["type"] == "decision" and len(a) != 4:
+                raise InvalidRequest("The run backup is damaged and cannot be restored.")
+        try:
+            sim = Simulation.replay(sc, actions, core, body.resetCount)
+        except UPSError as e:
+            raise InvalidRequest("The run backup no longer matches this scenario, so it cannot be restored.",
+                                 {"reason": str(e)}) from None
+        store.create(sim, None, run_id=body.runId)
+        return state(body.runId, sim)
 
     @app.post("/api/runs/{run_id}/rewind", status_code=201)
     def rewind(body: RewindIn, run_id: str = Path(pattern=RUN_ID)):
