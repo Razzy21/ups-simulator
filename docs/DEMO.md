@@ -1,15 +1,52 @@
-# Internal demo script (step 17)
+# Demo script (about 10 minutes)
 
-Goal: show the simulator in about 10 minutes.
+Rehearse twice before presenting.
 
-1. `uvicorn ups.api.main:app` and open http://127.0.0.1:8000.
-2. Point out the disclaimer banner. On **Mobile app release**, click **Adjust settings**. Show the plan (tasks, team, known risks). Name it, keep the budget, click **Save project and start**.
-3. Click **Next event**. A decision appears. Click **Compare strategies**: each option shows the expected finish day, final cost, quality and chance of success. This is what makes it a simulator rather than a dashboard.
-4. Choose an option. Show the notice (measure changes and real impacts such as cost and work days) and the forecast card moving.
-5. Open the tabs: **Tasks** (critical path, tasks that grew), **Team & resources** (who is away or overloaded), **Budget & KPIs** (planned vs actual spend, SPI, CPI), **Risks** (the register), **Advisor**.
-6. Keep going (Next event / Advance 7 days) to the end. Show the **Final evaluation** (on time? budget? quality? risks?) and **What could have been done better** (decision review).
-7. Bring your own project: click **Create your own project**. Add three people and four tasks, two risks, then in step 6 click **Generate events from my risks**. Step 7 shows the plan and any problems. Click **Save and play**. This is the "universal" part: any project can be simulated.
-8. Click **Choose another scenario**: the run is listed under **Continue a run**, and the saved project can be started again. Restart the server to show the run is still there.
-9. Optional: open http://127.0.0.1:8000/api/docs and show the same run through the API.
+## Before you start
 
-Rehearse once before presenting. Have a second browser tab on a different scenario ready in case someone asks to see extensibility.
+- Open the live link a few minutes early. The free server sleeps after 15 minutes without visitors and needs about a minute to wake up.
+- On a projector, switch to **☀ Light mode** at the bottom of the sidebar.
+- Keep a second tab ready with a different scenario, in case someone asks about extensibility.
+
+## Script
+
+1. **Home (30 s).**
+   - Point out the "Training simulator, not a forecast" banner.
+   - Explain the three steps on the home page.
+2. **Pick a project (1 min).**
+   - Open **Scenarios**: 9 projects in software, infrastructure, hardware and events.
+   - On *New university laboratory*, click **Adjust settings** and show the plan: tasks, team and known risks. Click **Start project**.
+3. **First decision (2 min).**
+   - Click **Next event**. Time stops and the decision appears, with the day in bold.
+   - Show that each option has its own forecast and **chance of success** (compare strategies). Select an option and **Confirm**.
+   - Show the **domino effect**: the tasks that moved, the finish day and the cost.
+4. **Follow the project (2 min).** Use the sidebar:
+   - **Tasks:** Gantt chart with owners, dependencies, critical path and the numbered decisions.
+   - **Team:** who is overloaded or away, and the equipment and materials.
+   - **Timeline:** day by day.
+5. **Finish (1 min).**
+   - Play to the end with **Next event** and **+7 days**.
+   - Show the **report**: on time? within budget? quality? which risks? Then the advisor's explanation.
+   - Click **Download PDF report**.
+6. **Choose again and compare (1.5 min).**
+   - On **Log**, click **↶ Choose again** on decision 2 and pick a different option. Play on.
+   - Open **Compare strategies**: both runs side by side.
+7. **Bring your own project (2 min).**
+   - Click **+ New project**: add three people, four tasks and two risks.
+   - In step 6, click **Generate events from my risks**. Step 7 shows the plan and any problems. Click **Save and play**.
+   - This is the "universal" part: any project can be simulated, with no change to the engine.
+8. **Optional (30 s).**
+   - Open `/api/docs` to show the same run through the API.
+   - Open **Privacy & data**: no accounts and no personal data.
+
+## If something goes wrong
+
+- **The page is slow on the first load:** the server is waking up. Wait, then reload.
+- **"Run not found":** the run is restored automatically from the browser. Reload the page.
+- **No internet:** run it locally:
+
+  ```
+  python -m uvicorn ups.api.main:app
+  ```
+
+  Then open http://127.0.0.1:8000.

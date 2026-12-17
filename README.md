@@ -32,12 +32,14 @@ Each time you come back, you only need to activate the environment and run step 
 
 ## How to use it
 
-1. Choose a scenario and click **Quick start** (or bring your own: see "Bring your own project" below), or **Adjust settings** to set your own name, budget, deadline, quality target, team size and complexity. **Save project and start** keeps those settings for next time.
-2. Click **Next event** (or advance 1 or 7 days).
-3. When a decision appears, read the options. Click **Compare strategies** to see the forecast after each option (finish day, final cost, quality, chance of success), then click **Choose this**.
-4. Use the tabs to follow the project: **Tasks** (progress, dependencies, critical path), **Team & resources** (who is overloaded or away, equipment shortages), **Budget & KPIs** (planned vs actual spend, SPI, CPI), **Risks** (the risk register) and **Advisor** (recommendations).
-5. When the last task is done, the final report answers: on time? within budget? quality reached? which risks happened? and what could have been done better.
-6. Runs are saved. Come back later and pick **Continue a run** on the first screen.
+1. Open **Scenarios** and click **Play**, or **Adjust settings** to set your own budget, deadline, quality target, team size and complexity.
+2. Click **Next event** (or **+1 day**, **+7 days**).
+3. When a decision appears, each option shows its forecast and chance of success. Select one, then click **Confirm this choice**.
+4. Follow the project in the sidebar: Tasks (Gantt chart), Team, Budget, Risks, Timeline, Log, Compare strategies, Advisor.
+5. At the end, the report says whether the project was on time, within budget and at the quality target, and which risks happened. Download it as a PDF.
+6. **↶ Choose again** on any past decision tries another strategy; the original run is kept.
+
+The full guide is [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
 ## How it works
 
@@ -91,6 +93,7 @@ Scenarios are the recipes: plain text files in `scenarios/`.
 ## Technology
 
 - **Language:** Python (rules and server). JavaScript, HTML and CSS (the web page).
+- **Charts:** drawn in SVG by the app itself, no chart library (see the decisions log).
 - **Server:** FastAPI, started with uvicorn.
 - **Database:** SQLite (built into Python, nothing to install). The file is `data/ups.sqlite3`. A run is stored as its settings and the list of actions taken; because the engine is deterministic, replaying them rebuilds the run exactly.
 - **Scenarios:** JSON files.
@@ -218,6 +221,12 @@ Run one process only (live runs are cached in its memory): `python -m ups.api.ma
 
 ## More guides
 
+- [User guide](docs/USER_GUIDE.md)
+- [Technical design: architecture](docs/ARCHITECTURE.md)
+- [Measures: units, baselines and formulas](docs/MEASURES.md)
+- [Simulation assumptions](docs/ASSUMPTIONS.md)
+- [Decisions log](docs/DECISIONS_LOG.md)
+- [Demonstration summary](docs/DEMO_SUMMARY.md)
 - [Scenario authoring](docs/SCENARIO_AUTHORING.md)
 - [Security review](docs/SECURITY.md)
 - [Data retention](docs/DATA_RETENTION.md)
@@ -227,6 +236,6 @@ Run one process only (live runs are cached in its memory): `python -m ups.api.ma
 
 ## Project status
 
-Built: simulation core, project model (tasks, budget, team, resources, risks), forecasts and success probability, strategy comparison, rule-based advisor, custom and saved projects, SQLite storage, API, dashboard, run log, final evaluation, replay and reset, nine scenarios (software, hardware, infrastructure and events), a scenario builder so users can bring their own projects, an event generator, validation and security checks, branching decisions, a Gantt chart with domino effects, a PDF report, a privacy page, and 206 automated tests.
+Built: simulation core, project model (tasks, budget, team, resources, risks), forecasts and success probability, strategy comparison, rule-based advisor, custom and saved projects, SQLite storage, API, dashboard, run log, final evaluation, replay and reset, nine scenarios (software, hardware, infrastructure and events), a scenario builder so users can bring their own projects, an event generator, validation and security checks, branching decisions, a Gantt chart with domino effects, a PDF report, a privacy page, choose again and compare strategies, a light theme, and 206 automated tests.
 
-Still to do: rehearse the demo, test with outside users, choose where to host it, and decide whether access controls are needed.
+Still to do: rehearse the demo, test with outside users (see docs/WALKTHROUGH.md), confirm the data-retention period and the final hosting (see docs/DECISIONS_LOG.md).
