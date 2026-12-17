@@ -51,7 +51,27 @@ function remember(runId) {
   } catch (_) { /* storage unavailable: the run still works, it just is not listed */ }
 }
 function forget(runId) {
-  try { localStorage.setItem("upsRuns", JSON.stringify(rememberedIds().filter((x) => x !== runId))); } catch (_) { /* ignore */ }
+  try {
+    localStorage.setItem("upsRuns", JSON.stringify(rememberedIds().filter((x) => x !== runId)));
+    localStorage.removeItem("upsRun:" + runId);
+  } catch (_) { /* ignore */ }
+}
+// Backup of each run (scenario, settings and the actions taken). Free hosting can wipe the server's
+// database when it sleeps or redeploys; runs are deterministic, so the backup rebuilds the same run.
+function saveBackup(run) {
+  if (!run || !run.actions) return;
+  try {
+    localStorage.setItem("upsRun:" + run.runId, JSON.stringify({ runId: run.runId, scenarioId: run.scenarioId,
+      settings: run.settings, actions: run.actions, resetCount: run.resetCount }));
+  } catch (_) { /* storage full or unavailable: the run still works */ }
+}
+function backupOf(runId) {
+  try { return JSON.parse(localStorage.getItem("upsRun:" + runId) || "null"); } catch (_) { return null; }
+}
+async function restoreRun(runId) {
+  const b = backupOf(runId);
+  if (!b) return null;
+  try { return await api("POST", "/runs/restore", b); } catch (_) { return null; }
 }
 
 async function api(method, path, body) {
@@ -94,7 +114,10 @@ function parseHash() {
 }
 async function ensureRun(id) {
   if (app.run && app.run.runId === id) return;
-  const run = await api("GET", "/runs/" + id);
+  let run;
+  try { run = await api("GET", "/runs/" + id); } catch (e) {
+    if (e.code !== "run_not_found" || !(run = await restoreRun(id))) throw e;
+  }
   app.info = await api("GET", "/scenarios/" + run.scenarioId);
   app.prev = null; app.run = null; app.advice = null; app.summary = null; app.history = []; app.notice = null;
   setRun(run);
@@ -137,6 +160,13 @@ async function route() {
     }
   } catch (e) {
     app.error = e.message;
+    if (e.code === "run_not_found" && r.id && !app.restoring) {
+      // the server lost the run (e.g. it restarted): rebuild it from this browser's backup and try again
+      app.restoring = true;
+      const back = await restoreRun(r.id);
+      if (back) { app.run = null; app.error = null; await route(); app.restoring = false; return; }
+      app.restoring = false;
+    }
     if (e.code === "run_not_found") { forget(r.id); app.run = null; app.route = { name: "my" }; try { await loadLists(); } catch (_) { /* ignore */ } }
   }
   render();
@@ -148,7 +178,14 @@ async function act(fn) {
   app.error = null;
   try { await fn(); } catch (e) {
     app.error = e.message;
-    if (e.code === "run_not_found") { if (app.run) forget(app.run.runId); app.run = null; go("#/my"); return; }
+    if (e.code === "run_not_found" && app.run) {
+      const back = await restoreRun(app.run.runId);
+      if (back) {
+        app.error = null; app.run = back; saveBackup(back);
+        app.notice = "The server had restarted, so your run was restored from this browser. Please try that again.";
+        if (app.route && ["log", "timeline", "report"].includes(app.route.page)) { app.run = null; await route(); return; }
+      } else { forget(app.run.runId); app.run = null; go("#/my"); return; }
+    }
   }
   render();
 }
@@ -157,6 +194,7 @@ function setRun(run) {
   app.run = run;
   app.preview = null;
   app.selected = null;
+  saveBackup(run);
 }
 // Compare strategies automatically whenever a decision is waiting, so every option shows its forecast.
 async function autoPreview() {
@@ -267,8 +305,14 @@ const setTab = (t) => go(runHash(t));
 
 async function loadLists() {
   const ids = rememberedIds();
-  const [projects, runs] = await Promise.all([api("GET", "/projects"),
-    ids.length ? api("GET", "/runs?ids=" + ids.join(",")) : Promise.resolve({ runs: [] })]);
+  const get = () => (ids.length ? api("GET", "/runs?ids=" + ids.join(",")) : Promise.resolve({ runs: [] }));
+  let [projects, runs] = await Promise.all([api("GET", "/projects"), get()]);
+  const known = new Set(runs.runs.map((r) => r.runId));
+  const lost = ids.filter((id) => !known.has(id) && backupOf(id));
+  if (lost.length) {
+    for (const id of lost) await restoreRun(id);
+    runs = await get();
+  }
   app.projects = projects.projects;
   app.myRuns = runs.runs;
 }
@@ -1168,6 +1212,7 @@ function privacyScreen() {
         "Saved settings and custom projects you build: kept until someone deletes them."]),
       sec("What stays in your browser", [
         "A list of the run codes started in this browser, so My runs can show them. Clearing your browser data removes this list.",
+        "A backup of each of those runs (the scenario, your settings and the choices you made), so a run can be rebuilt if the server loses it after a restart.",
         "If the server needs an access code, it is kept only until you close the tab."]),
       sec("What is shared with other users", [
         "Custom projects and saved settings are visible to everyone using this server, and anyone can edit or delete them.",

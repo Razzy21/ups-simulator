@@ -103,14 +103,14 @@ class RunStore:
             for rid in gone:
                 self._cache.pop(rid, None)
 
-    def create(self, sim: Simulation, project_id: str | None = None) -> str:
+    def create(self, sim: Simulation, project_id: str | None = None, run_id: str | None = None) -> str:
         with self._lock:
             self._purge()
             while self._db.execute("SELECT COUNT(*) FROM runs").fetchone()[0] >= self._max:
                 oldest = self._db.execute("SELECT run_id FROM runs ORDER BY last_active LIMIT 1").fetchone()[0]
                 self._db.execute("DELETE FROM runs WHERE run_id = ?", (oldest,))
                 self._cache.pop(oldest, None)
-            run_id = uuid.uuid4().hex
+            run_id = run_id or uuid.uuid4().hex
             now = self._clock()
             self._db.execute(
                 "INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?)",

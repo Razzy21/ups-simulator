@@ -62,3 +62,32 @@ def test_resources_explain_who_uses_them(client):
     assert res and all("initial" in r and "usedBy" in r for r in res)
     assert any(r["usedBy"] for r in res)
     assert all(u["status"] == "not started" for r in res for u in r["usedBy"])
+
+
+def test_restore_rebuilds_a_lost_run_from_the_browser_backup(client):
+    run = new_run(client)
+    done = play_to_end(client, run["runId"])
+    backup = {"runId": run["runId"], "scenarioId": done["scenarioId"], "settings": done["settings"],
+              "actions": done["actions"], "resetCount": done["resetCount"]}
+    # still on the server: restore just returns it
+    assert client.post("/api/runs/restore", json=backup).json()["runId"] == run["runId"]
+    # the server loses it (restart on free hosting)...
+    assert client.delete(f"/api/runs/{run['runId']}").status_code == 204
+    assert client.get(f"/api/runs/{run['runId']}/history").status_code == 404
+    # ...and the browser's backup brings back exactly the same run, under the same id
+    r = client.post("/api/runs/restore", json=backup)
+    assert r.status_code == 200
+    back = r.json()
+    assert back["runId"] == run["runId"] and back["status"] == "complete" and back["day"] == done["day"]
+    assert back["decisionDays"] == done["decisionDays"] and back["measures"] == done["measures"]
+    assert client.get(f"/api/runs/{run['runId']}/history").json()["entries"]
+
+
+def test_restore_rejects_a_damaged_backup(client):
+    rid = "a" * 32
+    bad = {"runId": rid, "scenarioId": "website-redesign",
+           "actions": [{"type": "decision", "eventId": "nope", "decisionId": "nope", "optionId": "nope"}]}
+    assert client.post("/api/runs/restore", json=bad).status_code == 400
+    assert client.post("/api/runs/restore", json={**bad, "actions": [{"type": "advance"}]}).status_code == 400
+    assert client.post("/api/runs/restore", json={**bad, "actions": [{"type": "jump"}]}).status_code == 422
+    assert client.get(f"/api/runs/{rid}").status_code == 404

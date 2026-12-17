@@ -18,3 +18,13 @@
 - To keep nothing on disk (for example a public demo), set `UPS_DB_PATH=:memory:`; runs are then lost on restart, as before.
 - The same text is served to the UI from `GET /api/meta`, so the screen and this document cannot drift apart.
 - Web-server or hosting-provider logs are outside the app's control. When hosting is chosen, check what request logs that platform keeps and add it here.
+
+
+## Backups kept by the browser
+
+Free hosting can wipe the server's database when the service sleeps or redeploys. Each browser
+therefore keeps a small backup of its own runs in localStorage: the scenario id, the settings and
+the list of actions (days advanced and options chosen). No personal data is in it. When the server
+no longer knows a run, the client sends this backup to `POST /api/runs/restore`, which replays it.
+Runs are deterministic, so the same run comes back under the same id. Deleting a run on My runs
+also deletes its backup.
