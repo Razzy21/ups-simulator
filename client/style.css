@@ -802,6 +802,125 @@ table.compare th.thisrun, table.compare td.thisrun { background: var(--violet-so
 table.compare th.thisrun { box-shadow: inset 0 3px 0 var(--violet); }
 table.compare tr.sep th, table.compare tr.sep td { border-top: 2px solid var(--line-strong); }
 
+
+/* =====================================================================
+   Calmer palette and readable labels (both themes)
+   One meaning per colour: cyan = data, amber = your decisions,
+   green / red = good / bad, violet = buttons and brand.
+   ===================================================================== */
+:root {
+  --bg: #0E1128; --bg-2: #131735;
+  --panel: rgba(28, 33, 70, .62); --panel-solid: #1B2046;
+  --line: rgba(160, 170, 230, .13); --line-strong: rgba(170, 180, 240, .24);
+  --page-bg: #0E1128;
+  --rail-bg: rgba(7, 9, 22, .92);
+  --side-bg: linear-gradient(180deg, rgba(22, 26, 58, .95), rgba(15, 18, 42, .95));
+  --runbar-bg: rgba(12, 15, 36, .9);
+  --sunken: rgba(0, 0, 0, .2);
+  --strong-ink: #fff;
+  --hover: rgba(255, 255, 255, .04);
+  --grid-line: rgba(140, 160, 230, .1);
+  --plan-line: rgba(182, 194, 218, .45);
+  --on-amber: #1a1200;
+}
+html { background: var(--page-bg); }
+body {
+  background:
+    radial-gradient(1100px 650px at 30% -10%, rgba(109, 93, 246, .14), transparent 60%),
+    radial-gradient(900px 600px at 110% 20%, rgba(56, 189, 248, .07), transparent 60%),
+    linear-gradient(var(--bg), var(--bg-2));
+  background-attachment: fixed;
+}
+body::before { opacity: .6; }
+.disclaimer { background: var(--rail-bg); font-family: var(--font-body); letter-spacing: 0; }
+footer { font-family: var(--font-body); }
+.side { background: var(--side-bg); }
+.runbar { background: var(--runbar-bg); }
+.srun, .domino, svg.chart, .subcard .subcard, .field input, .field select, .field textarea { background: var(--sunken); }
+table.data tbody tr:hover td, .slink:hover { background: var(--hover); }
+.meter { background: var(--hover); }
+.daybox strong { color: var(--strong-ink); }
+
+/* readable headings and labels: normal text instead of small spaced capitals */
+.card h2 { font: 700 1.02rem/1.3 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--ink); }
+.card h2::before { box-shadow: none; }
+.card h3 { font: 700 .92rem/1.3 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.card.decision h2 { font-size: 1.05rem; }
+table.data th { font: 650 .76rem/1.25 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.mlabel { font: 650 .78rem/1.3 var(--font-body); letter-spacing: 0; text-transform: none; }
+.legend { font: 600 .78rem/1 var(--font-body); letter-spacing: 0; text-transform: none; }
+details summary { font: 600 .88rem/1.4 var(--font-body); letter-spacing: 0; }
+.badge { font: 650 .7rem/1 var(--font-body); letter-spacing: .02em; }
+.chip { font-family: var(--font-body); }
+.dtitle { font: 700 .8rem/1 var(--font-body); letter-spacing: 0; text-transform: none; }
+.otag { font-family: var(--font-body); letter-spacing: .02em; }
+.daybox .dsub, .chancebox .dsub { font-family: var(--font-body); letter-spacing: 0; }
+
+/* softer glows: data lines without halos, decisions thinner */
+.l0, .l1, .l2, .l3 { filter: none; }
+.meter > span, .meter.warning > span, .meter.critical > span { box-shadow: none; }
+svg.chart line { stroke: var(--grid-line); }
+svg.chart line.decline { stroke: var(--amber); stroke-width: 1.2; stroke-dasharray: 3 2; opacity: .75; }
+svg.gantt .grid { stroke: var(--grid-line); }
+svg.gantt .planned { stroke: var(--plan-line); }
+svg.gantt .dep { stroke: var(--plan-line); }
+svg.gantt .decision { stroke-width: 1.6; stroke-dasharray: 5 3; opacity: .8; filter: none; }
+svg.gantt .today { stroke: var(--strong-ink); }
+svg.gantt .today-t { fill: var(--strong-ink); }
+.track .decmark { width: 22px; height: 22px; font-size: .72rem; box-shadow: 0 0 0 3px rgba(251, 191, 36, .18); }
+.track .now { background: var(--strong-ink); box-shadow: none; }
+.day.dday, .dday-big, .titem.dec .ticon, .option.selected .radio, .radio { color: var(--on-amber); }
+.dday-big, .day.dday { box-shadow: none; }
+.card.decision { box-shadow: 0 0 0 1px rgba(251, 191, 36, .35), var(--shadow); }
+.option.selected { box-shadow: 0 0 0 2px rgba(251, 191, 36, .35); }
+.team::before, .disclaimer::before { box-shadow: none; }
+
+/* theme switch in the sidebar */
+.themebtn { width: 100%; justify-content: flex-start; gap: .55rem; }
+
+/* =====================================================================
+   Light theme (for projectors and bright rooms)
+   ===================================================================== */
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F3F4FA; --bg-2: #ECEEF7; --page-bg: #F3F4FA;
+  --panel: #FFFFFF; --panel-solid: #FFFFFF; --panel-2: #F5F6FB;
+  --line: rgba(25, 35, 90, .11); --line-strong: rgba(25, 35, 90, .2);
+  --ink: #141833; --ink-2: #3D4566; --muted: #667092;
+  --cyan: #0E7490; --cyan-2: #0284C7; --violet: #6D28D9; --green: #047857; --amber: #B45309; --red: #C81E1E;
+  --cyan-soft: rgba(14, 116, 144, .09); --green-soft: rgba(4, 120, 87, .09); --amber-soft: rgba(217, 119, 6, .12);
+  --red-soft: rgba(200, 30, 30, .08); --violet-soft: rgba(109, 40, 217, .08);
+  --shadow: 0 1px 2px rgba(20, 24, 51, .06), 0 6px 18px rgba(20, 24, 51, .06);
+  --glow-cyan: none; --glow-amber: none;
+  --rail-bg: #141833; --side-bg: #FFFFFF; --runbar-bg: rgba(255, 255, 255, .94);
+  --sunken: #F5F6FB; --strong-ink: #141833; --hover: rgba(20, 30, 80, .04);
+  --grid-line: rgba(20, 30, 80, .09); --plan-line: rgba(60, 70, 110, .45); --on-amber: #fff;
+  --s2: #D97706;
+}
+[data-theme="light"] body { background: var(--bg); }
+[data-theme="light"] body::before { display: none; }
+[data-theme="light"] .disclaimer { color: #C9CEE6; }
+[data-theme="light"] .disclaimer strong { color: #fff; }
+[data-theme="light"] .card { background: var(--panel); backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-theme="light"] .side { border-right: 1px solid var(--line); }
+[data-theme="light"] .brand strong { background: none; -webkit-text-fill-color: var(--ink); color: var(--ink); }
+[data-theme="light"] .card.decision { background: linear-gradient(180deg, rgba(217, 119, 6, .07), transparent 40%), var(--panel); border-color: rgba(217, 119, 6, .5); }
+[data-theme="light"] .option.selected { background: rgba(217, 119, 6, .08); border-color: var(--amber); }
+[data-theme="light"] .day.dday, [data-theme="light"] .dday-big, [data-theme="light"] .titem.dec .ticon,
+[data-theme="light"] .option.selected .radio, [data-theme="light"] .track .decmark { background: #D97706; border-color: #D97706; color: #fff; }
+[data-theme="light"] svg.chart line.decline, [data-theme="light"] svg.gantt .decision { stroke: #D97706; }
+[data-theme="light"] svg.gantt .stripe { fill: rgba(20, 30, 80, .03); }
+[data-theme="light"] .notice { color: #0B4F63; background: #E6F6FA; border-color: rgba(14, 116, 144, .35); }
+[data-theme="light"] .error { color: #8A1414; background: #FDECEC; }
+[data-theme="light"] .guide:not(.alert):not(.done) { background: var(--panel); }
+[data-theme="light"] .tdaynum, [data-theme="light"] .titem, [data-theme="light"] .kind, [data-theme="light"] .gkey,
+[data-theme="light"] details.howto { background: var(--panel-2); }
+[data-theme="light"] .daybox { background: var(--cyan-soft); }
+[data-theme="light"] a.btnlink.secondary, [data-theme="light"] button.secondary { background: #fff; }
+[data-theme="light"] ::selection { color: #fff; }
+[data-theme="light"] .slink.on { color: #4C1D95; background: rgba(109, 40, 217, .1); box-shadow: inset 3px 0 0 var(--violet); }
+[data-theme="light"] button:disabled { opacity: .45; }
+
 @media print {
   @page { margin: 14mm; }
   html, body { background: #fff !important; color: #111 !important; }
