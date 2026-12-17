@@ -83,7 +83,9 @@ def test_decision_days_and_forecast_dates(proj):
     sim.advance(5)
     sim.submit_decision("supplier", "d1", "wait")
     snap = sim.snapshot()
-    assert snap["decisionDays"] == [{"day": 2, "label": "Wait", "event": "Supplier problem"}]
+    dd = snap["decisionDays"]
+    assert [{k: d[k] for k in ("number", "day", "label", "event")} for d in dd] == [
+        {"number": 1, "day": 2, "label": "Wait", "event": "Supplier problem"}]
     t = next(x for x in snap["project"]["tasks"] if x["id"] == "test")
     assert t["plannedStart"] and t["forecastStart"] and t["forecastFinish"] >= t["forecastStart"]
 

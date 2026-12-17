@@ -99,6 +99,11 @@ class AdvanceIn(BaseModel):
     untilNextEvent: bool = False
 
 
+class RewindIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    decision: int = Field(ge=1, le=200)
+
+
 class DecisionIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     eventId: str = Field(pattern=SLUG)
@@ -372,6 +377,21 @@ def create_app(settings: Optional[Settings] = None, clock=None) -> FastAPI:
             raise InvalidRequest("ids must be up to 20 comma-separated run ids.")
         return {"runs": store.summaries(run_ids)}
 
+    @app.get("/api/runs/compare")
+    def compare_runs(ids: str = Query(default="", max_length=33 * 20)):
+        """Compare strategies: the choices and outcome of up to 20 runs the browser knows about."""
+        run_ids = [x for x in ids.split(",") if x]
+        if not 1 <= len(run_ids) <= 20 or any(len(x) != 32 or any(c not in "0123456789abcdef" for c in x) for x in run_ids):
+            raise InvalidRequest("ids must be 1 to 20 comma-separated run ids.")
+        out = []
+        for rid in run_ids:
+            try:
+                with store.session(rid) as sim:
+                    out.append({"runId": rid, **sim.strategy()})
+            except UPSError:
+                continue                                  # expired or deleted: skip it
+        return {"runs": out}
+
     @app.post("/api/runs", status_code=201)
     def create_run(body: CreateRunIn):
         if (body.scenarioId is None) == (body.projectId is None):
@@ -434,6 +454,18 @@ def create_app(settings: Optional[Settings] = None, clock=None) -> FastAPI:
     def replay(run_id: str = Path(pattern=RUN_ID)):
         with store.session(run_id) as sim:
             return {"runId": run_id, "frames": sim.replay_frames()}
+
+    @app.post("/api/runs/{run_id}/rewind", status_code=201)
+    def rewind(body: RewindIn, run_id: str = Path(pattern=RUN_ID)):
+        """Go back to an earlier decision and choose again. The original run is kept, so the two
+        strategies can be compared; the new run starts with that decision waiting."""
+        rec = store.get(run_id)
+        with rec.lock:
+            sim = rec.sim
+            actions = sim.actions_before_decision(body.decision)
+            new = Simulation.replay(sim.scenario, actions, sim.settings)
+        new_id = store.create(new, rec.project_id)
+        return state(new_id, new)
 
     @app.post("/api/runs/{run_id}/reset")
     def reset(run_id: str = Path(pattern=RUN_ID)):
