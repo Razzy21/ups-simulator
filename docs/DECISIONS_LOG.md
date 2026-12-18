@@ -28,5 +28,5 @@ The team should fill in the **Date** and **Decided by** columns and check the st
 
 ## Open questions
 
-- Retention: 7 or 30 days (row 11).
+- Retention: 7 days (row 11).
 - Hosting for the final demo: stay on the free plan (cold start of about one minute), or move to a paid instance or course hosting.
